@@ -90,14 +90,6 @@
       animation: pulseLive 1.6s infinite ease-in-out;
     }
 
-    @keyframes spinSlow {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    .animate-spin-slow {
-      animation: spinSlow 14s linear infinite;
-    }
-
     /* Efecto vidrio sobre Azul Rey */
     .glass-royal {
       background: rgba(17, 34, 64, 0.78);
@@ -155,6 +147,35 @@
 <body class="bg-royal-900 text-white min-h-screen flex flex-col selection:bg-limeunit-500 selection:text-black">
 
   <!-- ===================================================================== -->
+  <!-- PANTALLA DE CARGA INICIAL CON LOGO PEQUEÑO Y 10 COLORES SÓLIDOS       -->
+  <!-- ===================================================================== -->
+  <div id="splash-loader" class="fixed inset-0 z-[120] bg-royal-950 flex flex-col items-center justify-center p-6 transition-opacity duration-500">
+    <div class="w-full max-w-md bg-royal-900 border border-royal-600/70 rounded-3xl p-7 text-center space-y-6 shadow-2xl">
+      <!-- Logo pequeño al centro -->
+      <div class="w-20 h-20 mx-auto rounded-2xl bg-royal-850 border-2 border-limeunit-500 flex items-center justify-center overflow-hidden shadow-lime-glow">
+        <img src="https://i.postimg.cc/R05scQp2/1000143512.png" alt="Logo RADIO UNIT" class="w-16 h-16 object-contain" />
+      </div>
+
+      <div>
+        <span class="text-[11px] font-extrabold uppercase tracking-widest text-limeunit-400">Cargando Plataforma</span>
+        <h2 class="font-display font-extrabold text-2xl text-white mt-0.5">RADIO UNIT</h2>
+        <p id="splash-status-label" class="text-xs text-slate-300 mt-1">Preparando señal y conexión en vivo...</p>
+      </div>
+
+      <!-- Barra de carga de 10 colores sólidos según avanza el porcentaje -->
+      <div class="space-y-2.5">
+        <div id="splash-ten-color-bar" class="grid grid-cols-10 gap-1.5 h-4 w-full bg-royal-950 p-1 rounded-xl border border-royal-700">
+          <!-- 10 segmentos de color sólido generados / actualizados por JS -->
+        </div>
+        <div class="flex items-center justify-between text-xs font-extrabold">
+          <span id="splash-color-name" class="text-slate-300">Iniciando</span>
+          <span id="splash-percentage" class="text-limeunit-400">0%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
   <!-- ELEMENTO DE AUDIO REAL HTML5 (Motor de Streaming MP3 / AAC)           -->
   <!-- ===================================================================== -->
   <audio id="radio-audio-engine" preload="none" crossorigin="anonymous"></audio>
@@ -173,7 +194,7 @@
       <!-- Identidad de Marca / Logotipo Dinámico -->
       <button onclick="navigateTo('inicio')" class="flex items-center gap-3 text-left group focus:outline-none">
         <div id="header-logo-container" class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-royal-850 border border-limeunit-500/40 flex items-center justify-center shadow-lime-glow group-hover:scale-105 transition-transform overflow-hidden shrink-0">
-          <!-- El SVG oficial de RADIO UNIT se inyecta desde JS -->
+          <!-- El logotipo oficial de RADIO UNIT se inyecta desde JS -->
         </div>
         <div>
           <div class="flex items-center gap-2">
@@ -216,6 +237,23 @@
           <i data-lucide="shield-check" class="w-4 h-4"></i>
           <span class="hidden sm:inline">Admin</span>
         </button>
+      </div>
+    </div>
+
+    <!-- Barra Visible: Contador Global de Usuarios (1,300,430) + Reloj Digital -->
+    <div class="bg-royal-950/90 border-t border-royal-700/70">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-limeunit-500 animate-live-dot shrink-0"></span>
+          <span class="text-slate-300 font-medium">Usuarios en todos los países:</span>
+          <strong id="global-listeners-counter" class="font-display font-extrabold text-limeunit-400 tabular-nums tracking-tight">1,300,430</strong>
+          <span id="global-listeners-delta" class="text-[11px] font-bold text-emerald-400 tabular-nums">+0</span>
+        </div>
+        <div class="flex items-center gap-1.5 text-slate-200 font-semibold tabular-nums">
+          <i data-lucide="clock" class="w-3.5 h-3.5 text-limeunit-400 shrink-0"></i>
+          <span id="digital-clock-time">--:--:--</span>
+          <span id="digital-clock-date" class="hidden sm:inline text-slate-400 font-normal"></span>
+        </div>
       </div>
     </div>
   </header>
@@ -331,7 +369,6 @@
       <span>Oyentes</span>
     </button>
   </nav>
-  <!-- Nota: Locutores, Noticias y Nosotros también son accesibles desde Inicio, menú superior y enlaces internos -->
 
   <!-- ===================================================================== -->
   <!-- MODAL GENÉRICO REUTILIZABLE (Detallado, Login Admin, Temporizador)    -->
@@ -349,51 +386,168 @@
   <!-- SCRIPT PRINCIPAL DE APLICACIÓN RADIO UNIT                             -->
   <!-- ===================================================================== -->
   <script>
-    /**
-     * ============================================================================
-     * GUÍA RÁPIDA DE PERSONALIZACIÓN PARA EL ADMINISTRADOR DE RADIO UNIT
-     * ============================================================================
-     * Busca los bloques marcados con: // === REEMPLAZAR AQUÍ: ... ===
-     * Todos estos parámetros también pueden modificarse en vivo desde el
-     * Panel de Administración (botón verde "Admin" en la barra superior).
-     */
+    const OFFICIAL_LOGO_URL = "https://i.postimg.cc/R05scQp2/1000143512.png";
 
-    // === REEMPLAZAR AQUÍ: LOGOTIPO SVG PROFESIONAL DE RADIO UNIT ===
-    // Puedes reemplazar este SVG por tu propio código SVG o subir una URL de imagen
-    // desde el Panel de Administración -> Configuración General.
-    const DEFAULT_LOGO_SVG = `
-      <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-8 h-8">
-        <rect width="64" height="64" rx="16" fill="#0A192F"/>
-        <!-- Ondas de transmisión tecnológica -->
-        <path d="M14 24C10.5 28.5 10.5 35.5 14 40" stroke="#84CC16" stroke-width="3" stroke-linecap="round"/>
-        <path d="M50 24C53.5 28.5 53.5 35.5 50 40" stroke="#84CC16" stroke-width="3" stroke-linecap="round"/>
-        <path d="M20 27.5C18 30.2 18 33.8 20 36.5" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
-        <path d="M44 27.5C46 30.2 46 33.8 44 36.5" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
-        <!-- Cruz estilizada + Espectro de audio central -->
-        <rect x="30" y="14" width="4" height="36" rx="2" fill="#84CC16"/>
-        <rect x="22" y="24" width="20" height="4" rx="2" fill="#FFFFFF"/>
-        <circle cx="32" cy="26" r="3" fill="#061024"/>
-      </svg>
+    const DEFAULT_LOGO_HTML = `
+      <img src="${OFFICIAL_LOGO_URL}" alt="RADIO UNIT" class="w-8 h-8 object-contain" />
     `;
 
-    // === REEMPLAZAR AQUÍ: CONFIGURACIÓN INICIAL DE LA EMISORA Y STREAMING ===
+    // 10 colores sólidos progresivos para la barra de carga inicial
+    const TEN_SOLID_COLORS = [
+      { color: "#EF4444", label: "Rojo • 10%" },
+      { color: "#F97316", label: "Naranja • 20%" },
+      { color: "#F59E0B", label: "Ámbar • 30%" },
+      { color: "#EAB308", label: "Amarillo • 40%" },
+      { color: "#84CC16", label: "Verde Limón • 50%" },
+      { color: "#22C55E", label: "Verde Esmeralda • 60%" },
+      { color: "#06B6D4", label: "Cian • 70%" },
+      { color: "#3B82F6", label: "Azul Eléctrico • 80%" },
+      { color: "#8B5CF6", label: "Violeta • 90%" },
+      { color: "#FFFFFF", label: "Listo • 100%" }
+    ];
+
+    function initTenColorSplashLoader(onComplete) {
+      const barContainer = document.getElementById("splash-ten-color-bar");
+      const pctEl = document.getElementById("splash-percentage");
+      const colorNameEl = document.getElementById("splash-color-name");
+      const statusLabelEl = document.getElementById("splash-status-label");
+      const splashEl = document.getElementById("splash-loader");
+
+      if (!barContainer || !splashEl) {
+        if (onComplete) onComplete();
+        return;
+      }
+
+      barContainer.innerHTML = TEN_SOLID_COLORS.map((_, idx) =>
+        `<div id="splash-seg-${idx}" class="h-full rounded-sm bg-royal-800 transition-colors duration-150"></div>`
+      ).join("");
+
+      let progress = 0;
+      const interval = setInterval(() => {
+        progress += 2;
+        if (progress > 100) progress = 100;
+
+        pctEl.textContent = `${progress}%`;
+
+        // Cada 10% activa un color sólido distinto (1 a 10)
+        const activeCount = Math.min(10, Math.ceil(progress / 10));
+        for (let i = 0; i < 10; i++) {
+          const seg = document.getElementById(`splash-seg-${i}`);
+          if (seg) {
+            if (i < activeCount) {
+              seg.style.backgroundColor = TEN_SOLID_COLORS[i].color;
+            } else {
+              seg.style.backgroundColor = "#112240";
+            }
+          }
+        }
+
+        const currentColorObj = TEN_SOLID_COLORS[Math.max(0, activeCount - 1)];
+        if (colorNameEl && currentColorObj) {
+          colorNameEl.textContent = currentColorObj.label;
+          colorNameEl.style.color = currentColorObj.color;
+        }
+
+        if (statusLabelEl) {
+          if (progress < 40) statusLabelEl.textContent = "Cargando identidad y señal de RADIO UNIT...";
+          else if (progress < 80) statusLabelEl.textContent = "Sincronizando programación y cabina...";
+          else statusLabelEl.textContent = "Entrando a la plataforma...";
+        }
+
+        if (progress >= 100) {
+          clearInterval(interval);
+          setTimeout(() => {
+            splashEl.classList.add("opacity-0");
+            setTimeout(() => {
+              splashEl.remove();
+              if (onComplete) onComplete();
+            }, 450);
+          }, 220);
+        }
+      }, 32);
+    }
+
+    // ============================================================================
+    // CONTADOR DE USUARIOS EN TODOS LOS PAÍSES (BASE 1,300,430) + RELOJ DIGITAL
+    // ============================================================================
+    const GLOBAL_COUNTER_BASE = 1300430;
+    const GLOBAL_COUNTER_MIN = 1050000;
+    const GLOBAL_COUNTER_MAX = 1999999;
+    let globalListenersCount = GLOBAL_COUNTER_BASE;
+
+    function updateDigitalClockAndCounter() {
+      const now = new Date();
+      const clockTimeEl = document.getElementById("digital-clock-time");
+      const clockDateEl = document.getElementById("digital-clock-date");
+
+      if (clockTimeEl) {
+        clockTimeEl.textContent = now.toLocaleTimeString("es-MX", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: true
+        });
+      }
+      if (clockDateEl) {
+        clockDateEl.textContent = "• " + now.toLocaleDateString("es-MX", {
+          weekday: "short",
+          day: "2-digit",
+          month: "short"
+        });
+      }
+    }
+
+    function stepGlobalListenersCounter() {
+      // Variación suave que sube y baja, manteniéndose siempre en 1 millón y algo
+      const rawStep = Math.floor(Math.random() * 170) - 82;
+      const step = rawStep === 0 ? 12 : rawStep;
+      const nextValue = Math.min(
+        GLOBAL_COUNTER_MAX,
+        Math.max(GLOBAL_COUNTER_MIN, globalListenersCount + step)
+      );
+      const actualDelta = nextValue - globalListenersCount;
+      globalListenersCount = nextValue;
+
+      const counterEl = document.getElementById("global-listeners-counter");
+      const deltaEl = document.getElementById("global-listeners-delta");
+
+      if (counterEl) {
+        counterEl.textContent = globalListenersCount.toLocaleString("en-US");
+      }
+      if (deltaEl) {
+        if (actualDelta >= 0) {
+          deltaEl.textContent = `+${actualDelta.toLocaleString("en-US")}`;
+          deltaEl.className = "text-[11px] font-bold text-emerald-400 tabular-nums";
+        } else {
+          deltaEl.textContent = actualDelta.toLocaleString("en-US");
+          deltaEl.className = "text-[11px] font-bold text-amber-300 tabular-nums";
+        }
+      }
+    }
+
+    function initGlobalCounterAndClock() {
+      updateDigitalClockAndCounter();
+      const counterEl = document.getElementById("global-listeners-counter");
+      if (counterEl) {
+        counterEl.textContent = globalListenersCount.toLocaleString("en-US");
+      }
+      setInterval(updateDigitalClockAndCounter, 1000);
+      setInterval(stepGlobalListenersCounter, 2200);
+    }
+
     const DEFAULT_CONFIG = {
       stationName: "RADIO UNIT",
       slogan: "Conectando tu fe con el cielo • 24/7",
-      // === REEMPLAZAR AQUÍ: URL REAL DE TU STREAMING (Icecast / Shoutcast / AzuraCast / Zeno.fm HTTPS MP3/AAC) ===
-      // Señal oficial configurada para RADIO UNIT:
       streamUrlHigh: "https://stream.zeno.fm/ix1tdnufcj5vv",
       streamUrlLow: "https://stream.zeno.fm/ix1tdnufcj5vv",
       isLiveEnabled: true,
-      customLogoUrl: "", // Si colocas una URL de imagen PNG/SVG aquí, reemplazará al SVG por defecto
+      customLogoUrl: OFFICIAL_LOGO_URL,
       heroBannerUrl: "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=1400&q=80",
       currentTrackTitle: "RADIO UNIT • Señal Cristiana en Vivo",
       currentTrackArtist: "Transmisión Oficial 24/7",
       currentCoverUrl: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=400&q=80",
-      // === REEMPLAZAR AQUÍ: NÚMERO DE WHATSAPP DE CABINA (Con código de país, sin + ni espacios) ===
       whatsappNumber: "5215500000000",
       whatsappMessage: "¡Hola RADIO UNIT! Les escribo desde la app para enviar un saludo y pedir una canción.",
-      // === REEMPLAZAR AQUÍ: ENLACES A REDES SOCIALES OFICIALES ===
       socials: {
         facebook: "https://facebook.com",
         instagram: "https://instagram.com",
@@ -401,7 +555,6 @@
         youtube: "https://youtube.com",
         website: "https://radiounit.org"
       },
-      // === REEMPLAZAR AQUÍ: INFORMACIÓN INSTITUCIONAL DE LA EMISORA ===
       about: {
         history: "RADIO UNIT nació con el propósito de unir tecnología de vanguardia y música cristiana contemporánea para llevar un mensaje de esperanza, fe y restauración a cada hogar y dispositivo móvil las 24 horas del día.",
         mission: "Transmitir contenido cristiano de excelencia musical y espiritual, conectando generaciones a través de plataformas digitales accesibles en todo el mundo.",
@@ -412,19 +565,11 @@
         location: "Ciudad de México, México • Transmisión Global",
         website: "https://radiounit.org"
       },
-      // === REEMPLAZAR AQUÍ: CREDENCIALES DEL PANEL ADMINISTRATIVO (En producción usar Backend/Firebase Auth) ===
       adminUser: "admin",
       adminPass: "radiounit2026",
-      /* [EDITAR AQUI: GOOGLE_SHEETS_WEBHOOK_URL]
-         Pega aquí la URL de tu implementación de Google Apps Script (Web App terminada en /exec).
-         También puedes modificarla en vivo desde Panel Admin -> Señal & Marca.
-         Ejemplo: "https://script.google.com/macros/s/AKfycbx.../exec" */
       googleSheetsWebhookUrl: ""
     };
 
-    /* [EDITAR AQUI: MINI-SITIO INTERNO IGLESIA MONTE DE DIOS]
-       Modifica libremente textos, horarios de reuniones, ministerios, ubicación,
-       galería y enlaces de la sección "Monte de Dios". */
     const DEFAULT_MONTE_DE_DIOS = {
       churchName: "Iglesia Monte de Dios",
       tagline: "Un lugar de presencia, restauración y familia en Cristo",
@@ -452,9 +597,6 @@
       ]
     };
 
-    /* [EDITAR AQUI: MINI-SITIO INTERNO PLAN G13]
-       Modifica libremente propósito, proyectos, etapas/iniciativas, formas de sumarse
-       y enlaces de la sección "Plan G13". */
     const DEFAULT_PLAN_G13 = {
       programName: "Plan G13",
       subtitle: "Visión, formación, medios y acción transformadora",
@@ -479,7 +621,6 @@
       ]
     };
 
-    // === REEMPLAZAR AQUÍ: PROGRAMACIÓN DEMOSTRATIVA ===
     const DEFAULT_PROGRAMS = [
       {
         id: "prog-1",
@@ -543,7 +684,6 @@
       }
     ];
 
-    // === REEMPLAZAR AQUÍ: LOCUTORES DEMOSTRATIVOS ===
     const DEFAULT_HOSTS = [
       {
         id: "host-1",
@@ -583,7 +723,6 @@
       }
     ];
 
-    // === REEMPLAZAR AQUÍ: NOTICIAS Y NOVEDADES DEMOSTRATIVAS ===
     const DEFAULT_NEWS = [
       {
         id: "news-1",
@@ -614,9 +753,6 @@
       }
     ];
 
-    // ============================================================================
-    // ESTADO GLOBAL PERSISTENTE (LocalStorage como Base de Datos Local Reactiva)
-    // ============================================================================
     const STORAGE_KEY = "RADIO_UNIT_DB_V1";
 
     function loadAppState() {
@@ -627,11 +763,11 @@
           const mergedConfig = {
             ...DEFAULT_CONFIG,
             ...parsed.config,
+            customLogoUrl: (parsed.config && parsed.config.customLogoUrl) || OFFICIAL_LOGO_URL,
             socials: { ...DEFAULT_CONFIG.socials, ...(parsed.config?.socials || {}) },
             about: { ...DEFAULT_CONFIG.about, ...(parsed.config?.about || {}) }
           };
 
-          // Migrar automáticamente si en localStorage seguía la URL de demostración anterior
           const oldDemoUrl = "https://stream.zeno.fm/f3wvbbqmdg8uv";
           if (!mergedConfig.streamUrlHigh || mergedConfig.streamUrlHigh === oldDemoUrl) {
             mergedConfig.streamUrlHigh = DEFAULT_CONFIG.streamUrlHigh;
@@ -660,8 +796,8 @@
             hosts: parsed.hosts || DEFAULT_HOSTS,
             news: parsed.news || DEFAULT_NEWS,
             messages: parsed.messages || [
-              { id: "msg-demo-1", type: "Saludo", name: "Andrea Gómez", song: "", text: "¡Bendiciones equipo de RADIO UNIT! Escuchándolos desde temprano en el trabajo.", reply: "", approved: true, syncStatus: "local", date: "Hoy, 08:15" },
-              { id: "msg-demo-2", type: "Canción", name: "Josué Hernández", song: "Hermoso Nombre - Hillsong", text: "Para mi familia que va en camino a la escuela.", reply: "¡Sonando en programación! Bendiciones para tu familia.", approved: true, syncStatus: "local", date: "Hoy, 09:40" }
+              { id: "msg-demo-1", type: "Mensaje Cabina", name: "Andrea Gómez", song: "CDMX, México", text: "¡Bendiciones equipo de RADIO UNIT! Escuchándolos desde temprano en el trabajo.", reply: "", approved: true, syncStatus: "local", date: "Hoy, 08:15" },
+              { id: "msg-demo-2", type: "Mensaje Cabina", name: "Josué Hernández", song: "Guadalajara", text: "Que Dios bendiga toda la programación de hoy.", reply: "¡Bendiciones Josué! Gracias por sintonizar.", approved: true, syncStatus: "local", date: "Hoy, 09:40" }
             ],
             poll: parsed.poll || {
               question: "¿Qué estilo musical te gustaría escuchar más en las tardes?",
@@ -675,7 +811,7 @@
             favorites: parsed.favorites || [],
             userPrefs: parsed.userPrefs || {
               autoPlay: false,
-              quality: "high", // 'high' | 'low'
+              quality: "high",
               notificationsEnabled: false
             },
             stats: parsed.stats || {
@@ -709,8 +845,8 @@
         hosts: DEFAULT_HOSTS,
         news: DEFAULT_NEWS,
         messages: [
-          { id: "msg-demo-1", type: "Saludo", name: "Andrea Gómez", song: "", text: "¡Bendiciones equipo de RADIO UNIT! Escuchándolos desde temprano en el trabajo.", reply: "", approved: true, syncStatus: "local", date: "Hoy, 08:15" },
-          { id: "msg-demo-2", type: "Canción", name: "Josué Hernández", song: "Hermoso Nombre - Hillsong", text: "Para mi familia que va en camino a la escuela.", reply: "¡Sonando en programación! Bendiciones para tu familia.", approved: true, syncStatus: "local", date: "Hoy, 09:40" }
+          { id: "msg-demo-1", type: "Mensaje Cabina", name: "Andrea Gómez", song: "CDMX, México", text: "¡Bendiciones equipo de RADIO UNIT! Escuchándolos desde temprano en el trabajo.", reply: "", approved: true, syncStatus: "local", date: "Hoy, 08:15" },
+          { id: "msg-demo-2", type: "Mensaje Cabina", name: "Josué Hernández", song: "Guadalajara", text: "Que Dios bendiga toda la programación de hoy.", reply: "¡Bendiciones Josué! Gracias por sintonizar.", approved: true, syncStatus: "local", date: "Hoy, 09:40" }
         ],
         poll: {
           question: "¿Qué estilo musical te gustaría escuchar más en las tardes?",
@@ -774,7 +910,6 @@
     let sleepTimerInterval = null;
     let sleepSecondsRemaining = 0;
 
-    // Web Audio API para análisis de espectro real con fallback armónico suave
     let audioCtx = null;
     let analyser = null;
     let dataArray = null;
@@ -793,8 +928,6 @@
         analyser.connect(audioCtx.destination);
         sourceNodeConnected = true;
       } catch (err) {
-        // Algunos servidores Icecast sin cabeceras CORS reproducen bien en <audio>
-        // pero bloquean AnalyserNode; nuestro motor visual cambia automáticamente a modo rítmico reactivo.
         console.info("Visualizador operando en modo armónico reactivo:", err.message);
       }
     }
@@ -813,7 +946,6 @@
       const signalBar = document.getElementById("player-signal-bar");
       const discOverlay = document.getElementById("mini-player-disc-overlay");
 
-      // Actualizar también el botón gigante del Hero si estamos en Inicio
       const heroPlayIcon = document.getElementById("hero-play-icon");
       const heroPlayLabel = document.getElementById("hero-play-label");
 
@@ -888,7 +1020,6 @@
           await audioCtx.resume();
         }
 
-        // Añadir cache-buster suave para streams en vivo
         const separator = streamUrl.includes("?") ? "&" : "?";
         audioEl.src = `${streamUrl}${separator}t=${Date.now()}`;
         audioEl.load();
@@ -937,7 +1068,6 @@
       setVolume(audioEl.muted ? 0 : audioEl.volume || 0.85);
     }
 
-    // Eventos de resiliencia y reconexión automática del streaming
     audioEl.addEventListener("waiting", () => {
       if (isPlaying) updatePlayerUIStatus("loading", "ALMACENANDO BÚFER...");
     });
@@ -958,7 +1088,6 @@
       }
     });
 
-    // Media Session API (Controles en pantalla de bloqueo y notificaciones del sistema)
     function setupMediaSession() {
       if ("mediaSession" in navigator) {
         const liveProg = getCurrentLiveProgram();
@@ -1024,7 +1153,6 @@
               const binIndex = Math.floor((i / barCount) * (dataArray.length * 0.75));
               normalized = Math.max(0.12, dataArray[binIndex] / 255);
             } else {
-              // Simulación armónica multi-banda sincronizada con el pulso musical
               const wave1 = Math.sin(wavePhase * 1.4 + i * 0.45);
               const wave2 = Math.cos(wavePhase * 2.1 - i * 0.3);
               const beat = Math.abs(Math.sin(wavePhase * 0.9));
@@ -1032,7 +1160,6 @@
               normalized = Math.max(0.14, ((wave1 + wave2 + 2) / 4) * (0.45 + beat * 0.55) * centerEnvelope);
             }
           } else {
-            // Onda en reposo elegante
             normalized = 0.08 + Math.sin(wavePhase * 0.4 + i * 0.35) * 0.03;
           }
 
@@ -1040,7 +1167,6 @@
           const x = i * (barWidth + gap);
           const y = isHero ? (rect.height - barHeight) / 2 : rect.height - barHeight;
 
-          // Degradado Verde Limón -> Blanco brillante en picos altos
           const grad = ctx.createLinearGradient(0, y, 0, y + barHeight);
           grad.addColorStop(0, normalized > 0.72 ? "#FFFFFF" : "#A3E635");
           grad.addColorStop(0.6, "#84CC16");
@@ -1119,9 +1245,6 @@
       document.getElementById("sleep-timer-badge").classList.add("hidden");
     }
 
-    // ============================================================================
-    // IDENTIFICACIÓN DE PROGRAMA EN VIVO SEGÚN DÍA Y HORA
-    // ============================================================================
     function getCurrentLiveProgram() {
       const today = getCurrentDayNameSpanish();
       const now = new Date();
@@ -1140,20 +1263,16 @@
       return state.programs[0] || null;
     }
 
-    // ============================================================================
-    // ACTUALIZACIÓN DE IDENTIDAD GLOBAL EN HEADER Y REPRODUCTOR
-    // ============================================================================
     function syncGlobalBranding() {
       document.title = `${state.config.stationName} | Señal Cristiana en Vivo 24/7`;
       document.getElementById("header-station-name").textContent = state.config.stationName;
       document.getElementById("header-station-slogan").textContent = state.config.slogan;
 
       const logoContainer = document.getElementById("header-logo-container");
-      if (state.config.customLogoUrl && state.config.customLogoUrl.trim() !== "") {
-        logoContainer.innerHTML = `<img src="${state.config.customLogoUrl}" alt="${state.config.stationName}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML = DEFAULT_LOGO_SVG" />`;
-      } else {
-        logoContainer.innerHTML = DEFAULT_LOGO_SVG;
-      }
+      const activeLogo = (state.config.customLogoUrl && state.config.customLogoUrl.trim() !== "")
+        ? state.config.customLogoUrl.trim()
+        : OFFICIAL_LOGO_URL;
+      logoContainer.innerHTML = `<img src="${activeLogo}" alt="${state.config.stationName}" class="w-full h-full object-contain p-0.5" onerror="this.src='${OFFICIAL_LOGO_URL}'" />`;
 
       const livePill = document.getElementById("header-live-pill");
       if (state.config.isLiveEnabled) {
@@ -1164,12 +1283,10 @@
         livePill.innerHTML = `OFFLINE`;
       }
 
-      // Actualizar WhatsApp flotante
       const waBtn = document.getElementById("floating-whatsapp-btn");
       const cleanPhone = (state.config.whatsappNumber || "").replace(/\D/g, "");
       waBtn.href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(state.config.whatsappMessage)}`;
 
-      // Actualizar Mini Reproductor
       const liveProg = getCurrentLiveProgram();
       document.getElementById("mini-player-track").textContent = state.config.currentTrackTitle;
       document.getElementById("mini-player-show").textContent = liveProg
@@ -1178,14 +1295,10 @@
       document.getElementById("mini-player-cover").src = state.config.currentCoverUrl;
     }
 
-    // ============================================================================
-    // NAVEGACIÓN ENTRE SECCIONES
-    // ============================================================================
     function navigateTo(route) {
       currentRoute = route;
       window.scrollTo({ top: 0, behavior: "smooth" });
 
-      // Actualizar estilos activos en navegación desktop
       document.querySelectorAll(".nav-btn-desktop").forEach(btn => {
         const isActive = btn.dataset.nav === route;
         btn.className = isActive
@@ -1193,7 +1306,6 @@
           : "nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold text-slate-200 hover:text-white hover:bg-royal-800 transition-all";
       });
 
-      // Actualizar estilos activos en navegación móvil
       document.querySelectorAll(".nav-btn-mobile").forEach(btn => {
         const isActive = btn.dataset.nav === route;
         btn.className = isActive
@@ -1243,28 +1355,24 @@
       lucide.createIcons();
     }
 
-    // ============================================================================
-    // VISTA 1: PANTALLA PRINCIPAL (INICIO)
-    // ============================================================================
     function renderInicioView() {
       const liveProg = getCurrentLiveProgram();
       const featuredProgs = state.programs.filter(p => p.featured).slice(0, 4);
       const latestNews = state.news.slice(0, 3);
       const socials = state.config.socials;
+      const activeLogo = (state.config.customLogoUrl && state.config.customLogoUrl.trim() !== "")
+        ? state.config.customLogoUrl.trim()
+        : OFFICIAL_LOGO_URL;
 
       return `
         <div class="space-y-8">
-          <!-- HERO PRINCIPAL DE TRANSMISIÓN EN VIVO -->
           <section class="relative rounded-3xl overflow-hidden bg-royal-800 border border-royal-600/70 shadow-royal-card">
-            <!-- Imagen de fondo con superposición Azul Rey profundo -->
             <div class="absolute inset-0">
               <img src="${state.config.heroBannerUrl}" alt="Estudio ${state.config.stationName}" class="w-full h-full object-cover opacity-25" />
               <div class="absolute inset-0 bg-gradient-to-br from-royal-950/95 via-royal-900/90 to-royal-800/85"></div>
             </div>
 
             <div class="relative z-10 p-6 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              
-              <!-- Columna Izquierda: Información de Programa, Canción y Controles -->
               <div class="lg:col-span-7 space-y-5">
                 <div class="flex flex-wrap items-center gap-2.5">
                   <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-limeunit-500 text-black shadow-lime-glow">
@@ -1289,7 +1397,6 @@
                   </p>
                 </div>
 
-                <!-- Tarjeta de Canción / Contenido Actual -->
                 <div class="flex items-center gap-4 p-3.5 rounded-2xl bg-royal-950/80 border border-royal-600/60">
                   <img src="${state.config.currentCoverUrl}" alt="Carátula actual" class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover border border-limeunit-500/40 shrink-0" />
                   <div class="min-w-0 flex-1">
@@ -1299,7 +1406,6 @@
                   </div>
                 </div>
 
-                <!-- Visualizador de Bandas de Movimiento en Tiempo Real (Hero) -->
                 <div class="bg-royal-950/90 border border-royal-600/60 rounded-2xl p-3">
                   <div class="flex items-center justify-between text-[11px] text-slate-300 mb-1.5 px-1">
                     <span class="font-semibold flex items-center gap-1.5">
@@ -1313,7 +1419,6 @@
                   </div>
                 </div>
 
-                <!-- Botones Principales de Acción (Verde Limón Sólido con Texto Negro) -->
                 <div class="flex flex-wrap items-center gap-3 pt-1">
                   <button onclick="togglePlay()" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-3 px-7 py-4 rounded-2xl bg-limeunit-500 hover:bg-limeunit-400 text-black font-extrabold text-sm sm:text-base shadow-lime-glow transition-all active:scale-95">
                     <i id="hero-play-icon" data-lucide="${isPlaying ? 'pause' : 'play'}" class="w-5 h-5 fill-black"></i>
@@ -1331,18 +1436,16 @@
                 </div>
               </div>
 
-              <!-- Columna Derecha: Tarjeta Identidad Visual & Redes Sociales Rápidas -->
               <div class="lg:col-span-5 flex flex-col items-center justify-center">
                 <div class="w-full max-w-sm bg-royal-950/85 border border-royal-600/70 rounded-3xl p-6 text-center space-y-5 shadow-xl">
-                  <div class="w-24 h-24 mx-auto rounded-3xl bg-royal-850 border-2 border-limeunit-500 flex items-center justify-center shadow-lime-glow overflow-hidden">
-                    ${state.config.customLogoUrl ? `<img src="${state.config.customLogoUrl}" class="w-full h-full object-cover" />` : DEFAULT_LOGO_SVG.replace('w-8 h-8', 'w-16 h-16')}
+                  <div class="w-24 h-24 mx-auto rounded-3xl bg-royal-850 border-2 border-limeunit-500 flex items-center justify-center shadow-lime-glow overflow-hidden p-2">
+                    <img src="${activeLogo}" alt="${state.config.stationName}" class="w-full h-full object-contain" onerror="this.src='${OFFICIAL_LOGO_URL}'" />
                   </div>
                   <div>
                     <h3 class="font-display font-extrabold text-2xl text-white">${state.config.stationName}</h3>
                     <p class="text-xs text-slate-300 mt-1">${state.config.slogan}</p>
                   </div>
 
-                  <!-- Accesos Directos a Redes Sociales -->
                   <div class="pt-2 border-t border-royal-700/70">
                     <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3">Síguenos y Conecta</p>
                     <div class="flex items-center justify-center gap-2.5 flex-wrap">
@@ -1353,7 +1456,6 @@
                     </div>
                   </div>
 
-                  <!-- Accesos Rápidos a Mini-Sitios Internos -->
                   <div class="pt-3 border-t border-royal-700/70 grid grid-cols-2 gap-2">
                     <button onclick="navigateTo('montededios')" class="py-2.5 px-3 rounded-xl bg-royal-850 hover:bg-limeunit-500 hover:text-black border border-royal-600 text-white text-xs font-extrabold transition-colors">
                       Monte de Dios
@@ -1367,7 +1469,6 @@
             </div>
           </section>
 
-          <!-- SECCIÓN PROGRAMAS DESTACADOS -->
           <section class="space-y-4">
             <div class="flex items-center justify-between">
               <div>
@@ -1407,7 +1508,6 @@
             </div>
           </section>
 
-          <!-- SECCIÓN ÚLTIMAS NOTICIAS Y EVENTOS -->
           <section class="space-y-4">
             <div class="flex items-center justify-between">
               <div>
@@ -1444,9 +1544,6 @@
       `;
     }
 
-    // ============================================================================
-    // VISTA 2: PROGRAMACIÓN SEMANAL INTERACTIVA
-    // ============================================================================
     function renderProgramacionView() {
       const days = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
       const liveProg = getCurrentLiveProgram();
@@ -1470,7 +1567,6 @@
             ` : ""}
           </div>
 
-          <!-- Selector de Días de la Semana -->
           <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
             ${days.map(day => {
               const active = day === selectedScheduleDay;
@@ -1487,7 +1583,6 @@
             }).join("")}
           </div>
 
-          <!-- Listado de Programas del Día Seleccionado -->
           ${filteredPrograms.length === 0 ? `
             <div class="bg-royal-800 border border-royal-600/60 rounded-3xl p-10 text-center space-y-3">
               <i data-lucide="radio" class="w-12 h-12 text-limeunit-400 mx-auto"></i>
@@ -1533,9 +1628,6 @@
       `;
     }
 
-    // ============================================================================
-    // VISTA 3: LOCUTORES Y PRESENTADORES
-    // ============================================================================
     function renderLocutoresView() {
       return `
         <div class="space-y-6">
@@ -1589,9 +1681,6 @@
       `;
     }
 
-    // ============================================================================
-    // VISTA 4: NOTICIAS, EVENTOS Y NOVEDADES MUSICALES
-    // ============================================================================
     function renderNoticiasView() {
       const categories = ["Todas", "Novedades", "Eventos", "Música", "Entrevistas"];
       const list = selectedNewsCategory === "Todas"
@@ -1607,7 +1696,6 @@
             </div>
           </div>
 
-          <!-- Filtros de Categoría -->
           <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
             ${categories.map(cat => `
               <button onclick="selectedNewsCategory='${cat}'; renderCurrentView();"
@@ -1672,100 +1760,13 @@
     }
 
     // ============================================================================
-    // VISTA 5: INTERACCIÓN CON LOS OYENTES (PEDIDOS, SALUDOS, ENCUESTA, MURO)
+    // INTEGRACIÓN CON GOOGLE SHEETS (SOLICITUD DE CANCIÓN + MURO + RESPUESTAS)
     // ============================================================================
-    /* [EDITAR AQUI: GOOGLE APPS SCRIPT PARA TU HOJA DE CÁLCULO]
-       Crea una Google Sheet con tres pestañas (o el script las creará automáticamente):
-       1) "SolicitudesCancion"
-       2) "MensajesCabina"
-       3) "RespuestasCabina"
-       Luego ve a Extensiones -> Apps Script, pega este código y publica como Web App
-       ("Ejecutar como: Yo" y "Quién tiene acceso: Cualquier persona").
-
-       --- COPIAR DENTRO DE GOOGLE APPS SCRIPT ---
-       function doPost(e) {
-         try {
-           const ss = SpreadsheetApp.getActiveSpreadsheet();
-           const data = JSON.parse(e.postData.contents);
-           const action = data.action || "mensaje";
-
-           if (action === "solicitud_cancion") {
-             const sheet = ss.getSheetByName("SolicitudesCancion") || ss.insertSheet("SolicitudesCancion");
-             if (sheet.getLastRow() === 0) {
-               sheet.appendRow(["ID", "Fecha", "Oyente", "Cancion_Artista", "Dedicatoria", "Estado"]);
-             }
-             sheet.appendRow([
-               data.id || Utilities.getUuid(),
-               data.timestamp || new Date().toISOString(),
-               data.name || "",
-               data.song || "",
-               data.text || "",
-               "Pendiente"
-             ]);
-           } else {
-             const sheet = ss.getSheetByName("MensajesCabina") || ss.insertSheet("MensajesCabina");
-             if (sheet.getLastRow() === 0) {
-               sheet.appendRow(["ID", "Fecha", "Tipo", "Oyente", "Ubicacion_Detalle", "Mensaje", "Respuesta_Cabina", "Aprobado_Muro"]);
-             }
-             sheet.appendRow([
-               data.id || "",
-               data.timestamp || new Date().toISOString(),
-               data.type || "Cabina",
-               data.name || "",
-               data.song || "",
-               data.text || "",
-               "",
-               "SI"
-             ]);
-           }
-
-           return ContentService
-             .createTextOutput(JSON.stringify({ ok: true, id: data.id }))
-             .setMimeType(ContentService.MimeType.JSON);
-         } catch (err) {
-           return ContentService
-             .createTextOutput(JSON.stringify({ ok: false, error: err.message }))
-             .setMimeType(ContentService.MimeType.JSON);
-         }
-       }
-
-       function doGet(e) {
-         try {
-           const ss = SpreadsheetApp.getActiveSpreadsheet();
-           const sheet = ss.getSheetByName("MensajesCabina");
-           const items = [];
-           if (sheet && sheet.getLastRow() > 1) {
-             const rows = sheet.getDataRange().getValues();
-             for (let i = 1; i < rows.length; i++) {
-               items.push({
-                 id: String(rows[i][0] || ""),
-                 timestamp: String(rows[i][1] || ""),
-                 type: String(rows[i][2] || "Cabina"),
-                 name: String(rows[i][3] || "Oyente"),
-                 song: String(rows[i][4] || ""),
-                 text: String(rows[i][5] || ""),
-                 reply: String(rows[i][6] || ""),
-                 approved: String(rows[i][7] || "SI").toUpperCase() !== "NO"
-               });
-             }
-           }
-           return ContentService
-             .createTextOutput(JSON.stringify({ ok: true, messages: items.reverse() }))
-             .setMimeType(ContentService.MimeType.JSON);
-         } catch (err) {
-           return ContentService
-             .createTextOutput(JSON.stringify({ ok: false, error: err.message }))
-             .setMimeType(ContentService.MimeType.JSON);
-         }
-       }
-       --- FIN DEL SCRIPT DE GOOGLE APPS SCRIPT ---
-    */
-
     const GOOGLE_APPS_SCRIPT_TEMPLATE = `function doPost(e) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const data = JSON.parse(e.postData.contents);
-    const action = data.action || "mensaje";
+    const action = data.action || "mensaje_cabina";
 
     if (action === "solicitud_cancion") {
       const sheet = ss.getSheetByName("SolicitudesCancion") || ss.insertSheet("SolicitudesCancion");
@@ -1780,6 +1781,28 @@
         data.text || "",
         "Pendiente"
       ]);
+    } else if (action === "responder_mensaje") {
+      const sheet = ss.getSheetByName("MensajesCabina") || ss.insertSheet("MensajesCabina");
+      if (sheet.getLastRow() > 1) {
+        const rows = sheet.getDataRange().getValues();
+        for (let i = 1; i < rows.length; i++) {
+          if (String(rows[i][0]) === String(data.id)) {
+            sheet.getRange(i + 1, 7).setValue(data.reply || "");
+            sheet.getRange(i + 1, 8).setValue("SI");
+            break;
+          }
+        }
+      }
+    } else if (action === "eliminar_mensaje") {
+      const sheet = ss.getSheetByName("MensajesCabina");
+      if (sheet && sheet.getLastRow() > 1) {
+        const rows = sheet.getDataRange().getValues();
+        for (let i = rows.length - 1; i >= 1; i--) {
+          if (String(rows[i][0]) === String(data.id)) {
+            sheet.deleteRow(i + 1);
+          }
+        }
+      }
     } else {
       const sheet = ss.getSheetByName("MensajesCabina") || ss.insertSheet("MensajesCabina");
       if (sheet.getLastRow() === 0) {
@@ -1788,7 +1811,7 @@
       sheet.appendRow([
         data.id || "",
         data.timestamp || new Date().toISOString(),
-        data.type || "Cabina",
+        data.type || "Mensaje Cabina",
         data.name || "",
         data.song || "",
         data.text || "",
@@ -1818,7 +1841,7 @@ function doGet(e) {
         items.push({
           id: String(rows[i][0] || ""),
           timestamp: String(rows[i][1] || ""),
-          type: String(rows[i][2] || "Cabina"),
+          type: String(rows[i][2] || "Mensaje Cabina"),
           name: String(rows[i][3] || "Oyente"),
           song: String(rows[i][4] || ""),
           text: String(rows[i][5] || ""),
@@ -1848,7 +1871,6 @@ function doGet(e) {
       }
 
       try {
-        // text/plain evita preflight CORS estricto de Apps Script mientras envía JSON válido en e.postData.contents
         await fetch(webhookUrl, {
           method: "POST",
           mode: "no-cors",
@@ -1881,7 +1903,6 @@ function doGet(e) {
             if (item.id) remoteMap.set(item.id, item);
           });
 
-          // Actualizar mensajes existentes con respuestas/estados de Google Sheets e incorporar nuevos
           const merged = [];
           const seenIds = new Set();
 
@@ -1891,7 +1912,7 @@ function doGet(e) {
               seenIds.add(localMsg.id);
               merged.push({
                 ...localMsg,
-                reply: rem.reply || localMsg.reply || "",
+                reply: rem.reply !== undefined ? rem.reply : (localMsg.reply || ""),
                 approved: rem.approved !== undefined ? rem.approved : localMsg.approved,
                 syncStatus: "sheets"
               });
@@ -1904,7 +1925,7 @@ function doGet(e) {
             if (rem.id && !seenIds.has(rem.id)) {
               merged.push({
                 id: rem.id,
-                type: rem.type || "Cabina",
+                type: rem.type || "Mensaje Cabina",
                 name: rem.name || "Oyente",
                 song: rem.song || "",
                 text: rem.text || "",
@@ -1948,9 +1969,9 @@ function doGet(e) {
 
           <div class="space-y-2 text-xs text-slate-200">
             <p><strong>1.</strong> Crea una hoja en Google Sheets y abre <strong>Extensiones → Apps Script</strong>.</p>
-            <p><strong>2.</strong> Borra el contenido inicial, pega el código de abajo y haz clic en <strong>Implementar → Nueva implementación → Aplicación web</strong>.</p>
-            <p><strong>3.</strong> Configura <em>Ejecutar como: Yo</em> y <em>Quién tiene acceso: Cualquier persona</em>. Copia la URL <code>/exec</code> y pégala en <code>googleSheetsWebhookUrl</code> o en <strong>Panel Admin → Señal & Marca</strong>.</p>
-            <p><strong>4.</strong> En la pestaña <code>MensajesCabina</code>, escribe tu respuesta en la columna <strong>Respuesta_Cabina</strong> y pulsa <strong>Sincronizar Google Sheet</strong> en la app para que el oyente la vea en el muro.</p>
+            <p><strong>2.</strong> Pega este código y publica como <strong>Aplicación web</strong> (<em>Ejecutar como: Yo</em> y <em>Quién tiene acceso: Cualquier persona</em>).</p>
+            <p><strong>3.</strong> Copia la URL <code>/exec</code> y pégala en <strong>Panel Admin → Señal & Marca</strong>.</p>
+            <p><strong>4.</strong> En la pestaña <code>MensajesCabina</code>, escribe tu respuesta en la columna <strong>Respuesta_Cabina</strong> y haz clic en <strong>Sincronizar Respuestas</strong> para verla reflejada en el muro en vivo.</p>
           </div>
 
           <div class="relative">
@@ -1974,7 +1995,7 @@ function doGet(e) {
     }
 
     function renderContactoView() {
-      const approvedMessages = state.messages.filter(m => m.approved);
+      const wallMessages = state.messages.filter(m => m.approved && m.type !== "Canción");
       const totalVotes = state.poll.options.reduce((acc, opt) => acc + opt.votes, 0) || 1;
       const cleanPhone = (state.config.whatsappNumber || "").replace(/\D/g, "");
       const hasWebhook = Boolean(getGoogleSheetsWebhookUrl());
@@ -1990,7 +2011,7 @@ function doGet(e) {
                 </span>
               </div>
               <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-white mt-1">Conecta con ${state.config.stationName}</h1>
-              <p class="text-sm text-slate-300 mt-1">Pide tu canción cristiana favorita, envía saludos o déjanos tu petición de oración.</p>
+              <p class="text-sm text-slate-300 mt-1">Pide tu canción cristiana favorita o envía un mensaje a cabina para verlo en el muro en vivo.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2.5 shrink-0">
               <button onclick="openGoogleSheetsGuideModal()" class="inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl bg-royal-950 hover:bg-royal-700 text-white border border-limeunit-500/50 font-bold text-xs sm:text-sm transition-colors">
@@ -2005,18 +2026,16 @@ function doGet(e) {
             </div>
           </div>
 
-          <!-- Formularios de Interacción en 2 Columnas -->
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            
-            <!-- Formulario 1: Solicitud de Canciones -> Google Sheets -->
+            <!-- Módulo Solicitud de Canción -> Google Sheets -->
             <form onsubmit="handleListenerSubmission(event, 'Canción')" class="bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-4">
               <div class="flex items-center gap-3">
                 <div class="p-3 rounded-2xl bg-limeunit-500 text-black">
                   <i data-lucide="music" class="w-5 h-5"></i>
                 </div>
                 <div>
-                  <h2 class="font-display font-extrabold text-lg text-white">Solicitar una Canción</h2>
-                  <p class="text-xs text-slate-300">Envía tu pedido directamente a la hoja de Google Sheets de cabina</p>
+                  <h2 class="font-display font-extrabold text-lg text-white">Solicitud de Canción</h2>
+                  <p class="text-xs text-slate-300">Se envía directamente a tu hoja de Google Sheets</p>
                 </div>
               </div>
 
@@ -2040,7 +2059,7 @@ function doGet(e) {
               </button>
             </form>
 
-            <!-- Formulario 2: Mensaje a Cabina -> Google Sheets + Muro Inmediato + Respuestas -->
+            <!-- Módulo Mensaje a Cabina -> Muro en Vivo + Google Sheets + Respuestas -->
             <form onsubmit="handleListenerSubmission(event, 'Mensaje Cabina')" class="bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-4">
               <div class="flex items-center gap-3">
                 <div class="p-3 rounded-2xl bg-white text-black">
@@ -2048,7 +2067,7 @@ function doGet(e) {
                 </div>
                 <div>
                   <h2 class="font-display font-extrabold text-lg text-white">Mensaje a Cabina</h2>
-                  <p class="text-xs text-slate-300">Aparece al instante en el muro y recibe respuesta desde Google Sheets</p>
+                  <p class="text-xs text-slate-300">Aparece en el muro en vivo hasta que tú lo borres en Admin</p>
                 </div>
               </div>
 
@@ -2073,9 +2092,7 @@ function doGet(e) {
             </form>
           </div>
 
-          <!-- Encuesta en Vivo + Muro de Mensajes a Cabina con Respuestas -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <!-- Encuesta -->
             <div class="lg:col-span-5 bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-4">
               <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-limeunit-500 text-black uppercase">Encuesta Interactiva</span>
               <h3 class="font-display font-extrabold text-lg text-white">${state.poll.question}</h3>
@@ -2097,12 +2114,12 @@ function doGet(e) {
               <p class="text-xs text-slate-400">Total de participaciones: ${totalVotes} votos</p>
             </div>
 
-            <!-- Muro de Mensajes a Cabina (Publicación inmediata + Respuesta desde Google Sheet / Admin) -->
+            <!-- Muro de Mensajes en Vivo Persistente + Respuestas desde Google Sheets / Admin -->
             <div class="lg:col-span-7 bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 class="font-display font-extrabold text-lg text-white">Muro de Mensajes en Vivo</h3>
-                  <p class="text-xs text-slate-300">Lo que escribes en Mensaje a Cabina se muestra aquí y refleja respuestas de cabina</p>
+                  <p class="text-xs text-slate-300">Permanece activo hasta que lo elimines en Admin • Muestra respuestas de cabina</p>
                 </div>
                 <button onclick="syncRepliesFromGoogleSheets(false)" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-royal-950 hover:bg-royal-700 text-limeunit-400 border border-limeunit-500/40 text-xs font-extrabold transition-colors">
                   <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
@@ -2110,7 +2127,9 @@ function doGet(e) {
                 </button>
               </div>
               <div class="space-y-3 max-h-80 overflow-y-auto pr-1">
-                ${approvedMessages.map(m => `
+                ${wallMessages.length === 0 ? `
+                  <p class="text-xs text-slate-400 p-4 rounded-2xl bg-royal-950 border border-royal-700">No hay mensajes publicados en el muro en este momento.</p>
+                ` : wallMessages.map(m => `
                   <div class="p-4 rounded-2xl bg-royal-950/90 border border-royal-600/50 space-y-2">
                     <div class="flex items-center justify-between text-xs gap-2">
                       <span class="font-extrabold text-white">${m.name}</span>
@@ -2126,9 +2145,7 @@ function doGet(e) {
                         <span class="font-extrabold text-limeunit-400 block mb-0.5">Respuesta de Cabina (${state.config.stationName}):</span>
                         <span>${m.reply}</span>
                       </div>
-                    ` : `
-                      <p class="text-[11px] text-slate-400">Esperando respuesta de cabina...</p>
-                    `}
+                    ` : ""}
                     <p class="text-[10px] text-slate-400">${m.date}</p>
                   </div>
                 `).join("")}
@@ -2157,8 +2174,7 @@ function doGet(e) {
         song,
         text: text || (isSongRequest ? `Solicitud de canción: ${song}` : `Saludo de ${name}`),
         reply: "",
-        // Los mensajes a cabina aparecen de inmediato en el muro del usuario; las solicitudes musicales van a cabina/sheet
-        approved: !isSongRequest,
+        approved: true,
         syncStatus: "local",
         date: "Ahora mismo",
         timestamp
@@ -2179,15 +2195,15 @@ function doGet(e) {
         if (currentRoute === "contacto") renderCurrentView();
         showToast(
           isSongRequest
-            ? "¡Solicitud de canción enviada a tu Google Sheet y a cabina!"
-            : "¡Mensaje publicado en el muro y enviado a tu Google Sheet!",
+            ? "¡Solicitud de canción enviada a tu Google Sheet!"
+            : "¡Mensaje publicado en el muro en vivo y enviado a tu Google Sheet!",
           "success"
         );
       } else {
         showToast(
           isSongRequest
-            ? "Solicitud registrada en cabina. Configura la URL de Google Sheets para enviarla también a tu hoja."
-            : "¡Mensaje publicado en el muro! Conecta tu URL de Google Sheets para recibirlo y responderlo desde allí.",
+            ? "Solicitud guardada. Conecta tu URL de Google Sheets en Admin para enviarla a tu hoja."
+            : "¡Mensaje publicado en el muro en vivo! Conecta tu URL de Google Sheets para recibirlo y responderlo allí.",
           "info"
         );
       }
@@ -2209,18 +2225,12 @@ function doGet(e) {
       }
     }
 
-    // ============================================================================
-    // VISTA 5B: MINI-SITIO INTERNO IGLESIA MONTE DE DIOS
-    // ============================================================================
     function renderMonteDeDiosView() {
-      /* [EDITAR AQUI: Puedes ajustar la estructura o estilos de Monte de Dios aquí,
-         o modificar los datos en DEFAULT_MONTE_DE_DIOS al inicio del script.] */
       const m = state.monteDeDios;
       const cleanChurchWa = (m.whatsappChurch || state.config.whatsappNumber || "").replace(/\D/g, "");
 
       return `
         <div class="space-y-8">
-          <!-- Hero Mini-Sitio Monte de Dios -->
           <section class="relative rounded-3xl overflow-hidden bg-royal-800 border border-royal-600/70 shadow-royal-card">
             <div class="absolute inset-0">
               <img src="${m.heroImage}" alt="${m.churchName}" class="w-full h-full object-cover opacity-30" />
@@ -2253,7 +2263,6 @@ function doGet(e) {
             </div>
           </section>
 
-          <!-- Horarios de Cultos y Reuniones -->
           <section class="space-y-4">
             <div>
               <h2 class="font-display font-extrabold text-xl sm:text-2xl text-white">Horarios de Reuniones y Cultos</h2>
@@ -2273,7 +2282,6 @@ function doGet(e) {
             </div>
           </section>
 
-          <!-- Ministerios y Ubicación -->
           <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div class="lg:col-span-8 bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-4">
               <h2 class="font-display font-extrabold text-xl text-white">Ministerios de ${m.churchName}</h2>
@@ -2299,7 +2307,6 @@ function doGet(e) {
             </div>
           </section>
 
-          <!-- Galería Visual -->
           <section class="space-y-4">
             <h2 class="font-display font-extrabold text-xl text-white">Momentos en la Casa</h2>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -2315,17 +2322,11 @@ function doGet(e) {
       `;
     }
 
-    // ============================================================================
-    // VISTA 5C: MINI-SITIO INTERNO PLAN G13
-    // ============================================================================
     function renderPlanG13View() {
-      /* [EDITAR AQUI: Puedes ajustar la estructura o estilos de Plan G13 aquí,
-         o modificar los datos en DEFAULT_PLAN_G13 al inicio del script.] */
       const g = state.planG13;
 
       return `
         <div class="space-y-8">
-          <!-- Hero Mini-Sitio Plan G13 -->
           <section class="relative rounded-3xl overflow-hidden bg-royal-800 border border-limeunit-500/50 shadow-royal-card">
             <div class="absolute inset-0">
               <img src="${g.heroImage}" alt="${g.programName}" class="w-full h-full object-cover opacity-25" />
@@ -2352,7 +2353,6 @@ function doGet(e) {
             </div>
           </section>
 
-          <!-- Pilares de Plan G13 -->
           <section class="space-y-4">
             <h2 class="font-display font-extrabold text-xl sm:text-2xl text-white">Ejes y Pilares de Acción</h2>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -2366,7 +2366,6 @@ function doGet(e) {
             </div>
           </section>
 
-          <!-- Iniciativas Activas + Cómo Participar -->
           <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div class="lg:col-span-7 bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-4">
               <h2 class="font-display font-extrabold text-xl text-white">Iniciativas y Proyectos</h2>
@@ -2399,9 +2398,6 @@ function doGet(e) {
       `;
     }
 
-    // ============================================================================
-    // VISTA 6: SOBRE RADIO UNIT (NOSOTROS)
-    // ============================================================================
     function renderNosotrosView() {
       const about = state.config.about;
       return `
@@ -2456,9 +2452,6 @@ function doGet(e) {
       `;
     }
 
-    // ============================================================================
-    // VISTA 7: CONFIGURACIÓN DEL USUARIO (AJUSTES)
-    // ============================================================================
     function renderAjustesView() {
       return `
         <div class="max-w-3xl mx-auto space-y-6">
@@ -2468,7 +2461,6 @@ function doGet(e) {
           </div>
 
           <div class="bg-royal-800 border border-royal-600/60 rounded-3xl divide-y divide-royal-700/70">
-            <!-- Notificaciones Push -->
             <div class="p-5 flex items-center justify-between gap-4">
               <div>
                 <h3 class="font-bold text-white text-sm sm:text-base">Notificaciones Push</h3>
@@ -2479,7 +2471,6 @@ function doGet(e) {
               </button>
             </div>
 
-            <!-- Calidad de Audio -->
             <div class="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h3 class="font-bold text-white text-sm sm:text-base">Calidad de Transmisión</h3>
@@ -2495,7 +2486,6 @@ function doGet(e) {
               </div>
             </div>
 
-            <!-- Reproducción Automática -->
             <div class="p-5 flex items-center justify-between gap-4">
               <div>
                 <h3 class="font-bold text-white text-sm sm:text-base">Reproducción Automática</h3>
@@ -2506,13 +2496,12 @@ function doGet(e) {
               </button>
             </div>
 
-            <!-- Privacidad y Términos -->
             <div class="p-5 flex flex-wrap items-center justify-between gap-3">
               <div class="flex gap-3">
                 <button onclick="openLegalModal('privacidad')" class="text-xs font-bold text-limeunit-400 hover:underline">Política de Privacidad</button>
                 <button onclick="openLegalModal('terminos')" class="text-xs font-bold text-limeunit-400 hover:underline">Términos y Condiciones</button>
               </div>
-              <span class="text-xs text-slate-400">Versión 2.4.0 • PWA Ready</span>
+              <span class="text-xs text-slate-400">Versión 2.5.0 • PWA Ready</span>
             </div>
           </div>
 
@@ -2564,9 +2553,6 @@ function doGet(e) {
       }
     }
 
-    // ============================================================================
-    // PANEL DE ADMINISTRACIÓN PROTEGIDO (LOGIN + GESTIÓN TOTAL EN VIVO)
-    // ============================================================================
     function openAdminAccess() {
       if (isAdminAuthenticated) {
         navigateTo("admin");
@@ -2631,13 +2617,13 @@ function doGet(e) {
     }
 
     function renderAdminDashboardView() {
-      const pendingMsgs = state.messages.filter(m => !m.approved).length;
+      const wallCount = state.messages.filter(m => m.approved && m.type !== "Canción").length;
       const tabs = [
         { id: "general", label: "Señal & Marca" },
         { id: "programas", label: "Programas" },
         { id: "locutores", label: "Locutores" },
         { id: "noticias", label: "Noticias" },
-        { id: "mensajes", label: `Oyentes (${pendingMsgs})` },
+        { id: "mensajes", label: `Muro & Cabina (${wallCount})` },
         { id: "push", label: "Enviar Push" },
         { id: "estadisticas", label: "Estadísticas" }
       ];
@@ -2662,7 +2648,6 @@ function doGet(e) {
             </div>
           </div>
 
-          <!-- Pestañas del Panel Admin -->
           <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
             ${tabs.map(t => `
               <button onclick="adminActiveTab='${t.id}'; renderCurrentView();"
@@ -2676,7 +2661,6 @@ function doGet(e) {
             `).join("")}
           </div>
 
-          <!-- Contenido Dinámico de la Pestaña Admin -->
           <div>
             ${renderAdminTabContent()}
           </div>
@@ -2689,7 +2673,7 @@ function doGet(e) {
         const c = state.config;
         return `
           <form onsubmit="saveAdminGeneralConfig(event)" class="bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-6">
-            <h2 class="font-display font-extrabold text-xl text-white">Configuración de Streaming, Identidad y Redes</h2>
+            <h2 class="font-display font-extrabold text-xl text-white">Configuración de Streaming, Identidad y Google Sheets</h2>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
@@ -2717,16 +2701,32 @@ function doGet(e) {
                 <input name="currentTrackArtist" value="${c.currentTrackArtist}" class="w-full px-4 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm" />
               </div>
               <div>
-                <label class="block text-xs font-bold text-slate-200 mb-1">URL Logotipo Personalizado (Vacío = Logo SVG Oficial)</label>
-                <input name="customLogoUrl" value="${c.customLogoUrl}" placeholder="https://..." class="w-full px-4 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm" />
+                <label class="block text-xs font-bold text-slate-200 mb-1">URL Logotipo Oficial</label>
+                <input name="customLogoUrl" value="${c.customLogoUrl || OFFICIAL_LOGO_URL}" class="w-full px-4 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm" />
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-200 mb-1">WhatsApp Cabina (Código país + número)</label>
                 <input name="whatsappNumber" value="${c.whatsappNumber}" class="w-full px-4 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm" />
               </div>
               <div class="md:col-span-2">
-                <label class="block text-xs font-bold text-limeunit-400 mb-1">URL Google Apps Script Web App (Solicitar Canción & Mensajes Cabina)</label>
+                <label class="block text-xs font-bold text-limeunit-400 mb-1">URL Google Apps Script Web App (Solicitudes de Canción & Mensajes Cabina)</label>
                 <input name="googleSheetsWebhookUrl" value="${c.googleSheetsWebhookUrl || ""}" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-4 py-2.5 rounded-xl bg-royal-950 border border-limeunit-500/50 text-white text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-200 mb-1">Facebook</label>
+                <input name="facebook" value="${c.socials.facebook}" class="w-full px-4 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-200 mb-1">Instagram</label>
+                <input name="instagram" value="${c.socials.instagram}" class="w-full px-4 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-200 mb-1">TikTok</label>
+                <input name="tiktok" value="${c.socials.tiktok}" class="w-full px-4 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-200 mb-1">YouTube</label>
+                <input name="youtube" value="${c.socials.youtube}" class="w-full px-4 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm" />
               </div>
             </div>
 
@@ -2851,7 +2851,15 @@ function doGet(e) {
       if (adminActiveTab === "mensajes") {
         return `
           <div class="bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-4">
-            <h2 class="font-display font-extrabold text-lg text-white">Buzón de Solicitudes y Moderación de Comentarios</h2>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="font-display font-extrabold text-lg text-white">Muro de Cabina y Solicitudes</h2>
+                <p class="text-xs text-slate-300">Los mensajes en el muro permanecen hasta que los elimines aquí; también puedes responderlos.</p>
+              </div>
+              <button onclick="syncRepliesFromGoogleSheets(false)" class="px-3.5 py-2 rounded-xl bg-royal-950 hover:bg-royal-700 text-limeunit-400 border border-limeunit-500/40 text-xs font-extrabold">
+                Sincronizar Google Sheet
+              </button>
+            </div>
             <div class="space-y-3">
               ${state.messages.map(m => `
                 <div class="p-4 rounded-2xl bg-royal-950 border border-royal-600/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -2861,19 +2869,17 @@ function doGet(e) {
                       <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-limeunit-500 text-black">${m.type}</span>
                       <span class="text-[11px] text-slate-400">${m.date}</span>
                     </div>
-                    ${m.song ? `<p class="text-xs text-limeunit-400 font-semibold">🎵 ${m.song}</p>` : ""}
+                    ${m.song ? `<p class="text-xs text-limeunit-400 font-semibold">🎵 / 📍 ${m.song}</p>` : ""}
                     <p class="text-xs text-slate-200">${m.text}</p>
                     ${m.reply ? `<p class="text-xs text-limeunit-400">↳ Respuesta actual: ${m.reply}</p>` : ""}
                   </div>
                   <div class="flex flex-wrap items-center gap-2 shrink-0">
-                    <button onclick="adminReplyToMessage('${m.id}')" class="px-3 py-2 rounded-xl bg-royal-800 hover:bg-royal-700 text-white border border-royal-600 text-xs font-bold">
+                    <button onclick="adminReplyToMessage('${m.id}')" class="px-3 py-2 rounded-xl bg-limeunit-500 hover:bg-limeunit-400 text-black text-xs font-extrabold">
                       Responder
                     </button>
-                    <button onclick="toggleMessageApproval('${m.id}')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${m.approved ? 'bg-royal-800 text-limeunit-400 border border-limeunit-500/40' : 'bg-limeunit-500 text-black'}">
-                      ${m.approved ? "Publicado ✓" : "Aprobar en Muro"}
-                    </button>
-                    <button onclick="adminDeleteItem('messages', '${m.id}')" class="p-2 rounded-xl bg-red-600/20 hover:bg-red-600 text-white">
-                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    <button onclick="adminDeleteItem('messages', '${m.id}')" class="px-3 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold flex items-center gap-1">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      <span>Eliminar del Muro</span>
                     </button>
                   </div>
                 </div>
@@ -2903,7 +2909,6 @@ function doGet(e) {
         `;
       }
 
-      // Estadísticas y Audiencia
       const s = state.stats;
       return `
         <div class="space-y-6">
@@ -2913,8 +2918,8 @@ function doGet(e) {
 
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-royal-800 border border-royal-600/60 rounded-2xl p-5">
-              <span class="text-xs text-slate-300">Oyentes Activos (Est.)</span>
-              <p class="font-display font-extrabold text-3xl text-limeunit-400 mt-1">${isPlaying ? 128 : 127}</p>
+              <span class="text-xs text-slate-300">Usuarios Globales (Est.)</span>
+              <p class="font-display font-extrabold text-2xl sm:text-3xl text-limeunit-400 mt-1 tabular-nums">${globalListenersCount.toLocaleString("en-US")}</p>
             </div>
             <div class="bg-royal-800 border border-royal-600/60 rounded-2xl p-5">
               <span class="text-xs text-slate-300">Reproducciones Totales</span>
@@ -2931,7 +2936,6 @@ function doGet(e) {
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <!-- Gráfico de Barras: Horarios de Mayor Audiencia -->
             <div class="bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-4">
               <h3 class="font-display font-extrabold text-lg text-white">Horarios de Mayor Audiencia</h3>
               <div class="h-44 flex items-end justify-between gap-3 pt-4">
@@ -2945,7 +2949,6 @@ function doGet(e) {
               </div>
             </div>
 
-            <!-- Distribución Geográfica -->
             <div class="bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-4">
               <h3 class="font-display font-extrabold text-lg text-white">Regiones de los Oyentes</h3>
               <div class="space-y-3">
@@ -2967,7 +2970,6 @@ function doGet(e) {
       `;
     }
 
-    // Acciones CRUD del Panel Admin
     function saveAdminGeneralConfig(e) {
       e.preventDefault();
       const f = e.target;
@@ -2977,7 +2979,7 @@ function doGet(e) {
       state.config.streamUrlLow = f.streamUrlLow.value.trim();
       state.config.currentTrackTitle = f.currentTrackTitle.value.trim();
       state.config.currentTrackArtist = f.currentTrackArtist.value.trim();
-      state.config.customLogoUrl = f.customLogoUrl.value.trim();
+      state.config.customLogoUrl = (f.customLogoUrl.value || OFFICIAL_LOGO_URL).trim();
       state.config.whatsappNumber = f.whatsappNumber.value.trim();
       state.config.googleSheetsWebhookUrl = (f.googleSheetsWebhookUrl?.value || "").trim();
       state.config.socials.facebook = f.facebook.value.trim();
@@ -2992,6 +2994,64 @@ function doGet(e) {
       showToast("Configuración guardada y aplicada en toda la aplicación.", "success");
     }
 
+    function adminAddProgram(e) {
+      e.preventDefault();
+      const f = e.target;
+      state.programs.unshift({
+        id: "prog-" + Date.now(),
+        title: f.title.value.trim(),
+        host: f.host.value.trim(),
+        day: f.day.value,
+        startTime: f.startTime.value,
+        endTime: f.endTime.value,
+        category: f.category.value.trim(),
+        featured: true,
+        image: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80",
+        description: f.description.value.trim()
+      });
+      saveAppState();
+      renderCurrentView();
+      showToast("Programa agregado a la programación semanal.", "success");
+    }
+
+    function adminAddHost(e) {
+      e.preventDefault();
+      const f = e.target;
+      state.hosts.push({
+        id: "host-" + Date.now(),
+        name: f.name.value.trim(),
+        role: f.role.value.trim(),
+        program: f.program.value.trim(),
+        schedule: f.schedule.value.trim(),
+        photo: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80",
+        bio: f.bio.value.trim(),
+        quote: "Sirviendo con pasión a través de RADIO UNIT.",
+        instagram: "https://instagram.com",
+        facebook: "https://facebook.com"
+      });
+      saveAppState();
+      renderCurrentView();
+      showToast("Locutor agregado correctamente.", "success");
+    }
+
+    function adminAddNews(e) {
+      e.preventDefault();
+      const f = e.target;
+      const content = f.content.value.trim();
+      state.news.unshift({
+        id: "news-" + Date.now(),
+        title: f.title.value.trim(),
+        category: f.category.value,
+        date: new Date().toISOString().slice(0, 10),
+        image: "https://images.unsplash.com/photo-1590602847861-f357a9332bbc?auto=format&fit=crop&w=900&q=80",
+        summary: content.slice(0, 130) + (content.length > 130 ? "..." : ""),
+        content
+      });
+      saveAppState();
+      renderCurrentView();
+      showToast("Noticia publicada en la plataforma.", "success");
+    }
+
     function adminReplyToMessage(msgId) {
       const msg = state.messages.find(m => m.id === msgId);
       if (!msg) return;
@@ -3004,13 +3064,13 @@ function doGet(e) {
             <textarea name="replyText" rows="3" required class="w-full px-4 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm">${msg.reply || ""}</textarea>
           </div>
           <button type="submit" class="w-full py-3 rounded-2xl bg-limeunit-500 text-black font-extrabold text-sm">
-            Guardar Respuesta en el Muro
+            Guardar Respuesta en el Muro y Sheet
           </button>
         </form>
       `);
     }
 
-    function submitAdminReply(e, msgId) {
+    async function submitAdminReply(e, msgId) {
       e.preventDefault();
       const replyText = e.target.replyText.value.trim();
       const msg = state.messages.find(m => m.id === msgId);
@@ -3020,14 +3080,25 @@ function doGet(e) {
         saveAppState();
         closeModal();
         renderCurrentView();
+        await sendPayloadToGoogleSheets({
+          action: "responder_mensaje",
+          id: msg.id,
+          reply: replyText
+        });
         showToast("Respuesta publicada en el muro de oyentes.", "success");
       }
     }
 
-    function adminDeleteItem(collection, id) {
+    async function adminDeleteItem(collection, id) {
       state[collection] = state[collection].filter(item => item.id !== id);
       saveAppState();
       renderCurrentView();
+      if (collection === "messages") {
+        await sendPayloadToGoogleSheets({
+          action: "eliminar_mensaje",
+          id
+        });
+      }
       showToast("Elemento eliminado.", "info");
     }
 
@@ -3053,9 +3124,6 @@ function doGet(e) {
       showToast("Copia de seguridad JSON descargada.", "success");
     }
 
-    // ============================================================================
-    // UTILIDADES: FAVORITOS, RECORDATORIOS, COMPARTIR, MODALES Y TOASTS
-    // ============================================================================
     function toggleFavoriteProgram(progId) {
       const idx = state.favorites.indexOf(progId);
       if (idx === -1) {
@@ -3105,22 +3173,22 @@ function doGet(e) {
             </div>
             <div>
               <h2 class="font-display font-extrabold text-xl text-white">Guía de Configuración y Despliegue</h2>
-              <p class="text-xs text-slate-300">Cómo conectar tu servidor de radio real y publicar RADIO UNIT</p>
+              <p class="text-xs text-slate-300">Cómo conectar tu servidor de radio, Google Sheets y publicar RADIO UNIT</p>
             </div>
           </div>
 
           <div class="space-y-3 text-xs sm:text-sm text-slate-200 leading-relaxed">
             <div class="p-3.5 rounded-2xl bg-royal-950 border border-royal-600">
-              <strong class="text-limeunit-400 block mb-1">1. Conectar Streaming Real (Icecast / Shoutcast / AzuraCast)</strong>
-              Ingresa al botón verde <strong>Admin</strong> (<code>admin</code> / <code>radiounit2026</code>) → pestaña <strong>Señal & Marca</strong> y pega tu enlace HTTPS en formato MP3 o AAC (ejemplo: <code>https://tu-servidor.com/radio.mp3</code>).
+              <strong class="text-limeunit-400 block mb-1">1. Conectar Google Sheets (Solicitudes de Canción y Muro)</strong>
+              Abre la sección <strong>Oyentes → Script Google Sheet</strong>, copia el código de Apps Script y pega tu URL <code>/exec</code> en <strong>Admin → Señal & Marca</strong>.
             </div>
             <div class="p-3.5 rounded-2xl bg-royal-950 border border-royal-600">
-              <strong class="text-limeunit-400 block mb-1">2. Personalizar Logotipo, Redes y WhatsApp</strong>
-              Dentro del código fuente busca los comentarios <code>// === REEMPLAZAR AQUÍ: ... ===</code> o edítalos directamente desde el Panel Administrativo sin tocar código.
+              <strong class="text-limeunit-400 block mb-1">2. Respuestas y Eliminación en Muro</strong>
+              Los mensajes en el muro permanecen hasta que los elimines en <strong>Admin → Muro & Cabina</strong>. Escribe tu respuesta en <strong>Respuesta_Cabina</strong> en tu hoja o usa <strong>Responder</strong> en Admin.
             </div>
             <div class="p-3.5 rounded-2xl bg-royal-950 border border-royal-600">
               <strong class="text-limeunit-400 block mb-1">3. Publicación Móvil (Android / iOS / PWA)</strong>
-              Al alojar este archivo en cualquier servidor HTTPS, los oyentes pueden pulsar "Añadir a pantalla de inicio" en Chrome/Safari o empaquetarlo con <strong>Capacitor / TWA</strong> para Google Play Store y Apple App Store.
+              Aloja este archivo en cualquier servidor HTTPS para instalarlo como app web o empaquetarlo con <strong>Capacitor / TWA</strong>.
             </div>
           </div>
         </div>
@@ -3168,21 +3236,20 @@ function doGet(e) {
       }, 4200);
     }
 
-    // ============================================================================
-    // INICIALIZACIÓN DE LA APLICACIÓN
-    // ============================================================================
     window.addEventListener("DOMContentLoaded", () => {
       syncGlobalBranding();
+      initGlobalCounterAndClock();
       navigateTo("inicio");
       renderVisualizerFrame();
 
-      if (getGoogleSheetsWebhookUrl()) {
-        syncRepliesFromGoogleSheets(true);
-      }
-
-      if (state.userPrefs.autoPlay) {
-        playStream();
-      }
+      initTenColorSplashLoader(() => {
+        if (getGoogleSheetsWebhookUrl()) {
+          syncRepliesFromGoogleSheets(true);
+        }
+        if (state.userPrefs.autoPlay) {
+          playStream();
+        }
+      });
     });
   </script>
 </body>
