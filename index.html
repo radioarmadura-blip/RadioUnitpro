@@ -1,0 +1,3189 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#061024" />
+  <meta name="description" content="RADIO UNIT - Plataforma digital moderna de radio cristiana en vivo las 24 horas. Música, palabra, programación y conexión en tiempo real." />
+  <title>RADIO UNIT | Señal Cristiana en Vivo 24/7</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            royal: {
+              950: '#040B1A',
+              900: '#061024',
+              850: '#0A192F',
+              800: '#112240',
+              700: '#1B3358',
+              600: '#1E3A8A',
+              500: '#2563EB',
+            },
+            limeunit: {
+              400: '#A3E635',
+              500: '#84CC16',
+              600: '#65A30D',
+            }
+          },
+          boxShadow: {
+            'lime-glow': '0 0 25px rgba(132, 204, 22, 0.38)',
+            'royal-card': '0 10px 30px -10px rgba(2, 12, 27, 0.75)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Estilos base y scrollbar personalizado en Azul Rey y Verde Limón */
+    body {
+      background-color: #061024;
+      color: #FFFFFF;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #061024;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1E3A8A;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #84CC16;
+    }
+
+    /* Animaciones personalizadas */
+    @keyframes pulseLive {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.45; }
+    }
+    .animate-live-dot {
+      animation: pulseLive 1.6s infinite ease-in-out;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-slow {
+      animation: spinSlow 14s linear infinite;
+    }
+
+    /* Efecto vidrio sobre Azul Rey */
+    .glass-royal {
+      background: rgba(17, 34, 64, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(30, 58, 138, 0.55);
+    }
+
+    .glass-player {
+      background: rgba(6, 16, 36, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid rgba(132, 204, 22, 0.35);
+    }
+
+    /* Control deslizante de volumen personalizado */
+    input[type="range"].lime-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.16);
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"].lime-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #84CC16;
+      border: 2px solid #050B14;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(132, 204, 22, 0.65);
+    }
+    input[type="range"].lime-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #84CC16;
+      border: 2px solid #050B14;
+      cursor: pointer;
+    }
+
+    /* Ocultar scrollbar horizontal en filtros manteniendo scroll táctil */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-royal-900 text-white min-h-screen flex flex-col selection:bg-limeunit-500 selection:text-black">
+
+  <!-- ===================================================================== -->
+  <!-- ELEMENTO DE AUDIO REAL HTML5 (Motor de Streaming MP3 / AAC)           -->
+  <!-- ===================================================================== -->
+  <audio id="radio-audio-engine" preload="none" crossorigin="anonymous"></audio>
+
+  <!-- ===================================================================== -->
+  <!-- CONTENEDOR DE NOTIFICACIONES TOAST Y PUSH IN-APP                      -->
+  <!-- ===================================================================== -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2.5 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- ENCABEZADO SUPERIOR (HEADER RESPONSIVE)                               -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 glass-royal border-b border-royal-600/50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
+      
+      <!-- Identidad de Marca / Logotipo Dinámico -->
+      <button onclick="navigateTo('inicio')" class="flex items-center gap-3 text-left group focus:outline-none">
+        <div id="header-logo-container" class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-royal-850 border border-limeunit-500/40 flex items-center justify-center shadow-lime-glow group-hover:scale-105 transition-transform overflow-hidden shrink-0">
+          <!-- El SVG oficial de RADIO UNIT se inyecta desde JS -->
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="header-station-name" class="font-display font-extrabold text-lg sm:text-xl tracking-tight text-white">RADIO UNIT</span>
+            <span id="header-live-pill" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-limeunit-500 text-black">
+              <span class="w-1.5 h-1.5 rounded-full bg-black animate-live-dot"></span>
+              EN VIVO
+            </span>
+          </div>
+          <p id="header-station-slogan" class="text-xs text-slate-300 hidden sm:block truncate max-w-[260px]">Conectando tu fe con el cielo • 24/7</p>
+        </div>
+      </button>
+
+      <!-- Navegación Desktop (Oculta en móvil, visible en lg+) -->
+      <nav class="hidden lg:flex items-center gap-1 bg-royal-900/70 p-1.5 rounded-2xl border border-royal-600/40" aria-label="Navegación Principal">
+        <button data-nav="inicio" onclick="navigateTo('inicio')" class="nav-btn-desktop px-3.5 py-2 rounded-xl text-sm font-semibold transition-all">Inicio</button>
+        <button data-nav="programacion" onclick="navigateTo('programacion')" class="nav-btn-desktop px-3.5 py-2 rounded-xl text-sm font-semibold transition-all">Programación</button>
+        <button data-nav="locutores" onclick="navigateTo('locutores')" class="nav-btn-desktop px-3.5 py-2 rounded-xl text-sm font-semibold transition-all">Locutores</button>
+        <button data-nav="noticias" onclick="navigateTo('noticias')" class="nav-btn-desktop px-3.5 py-2 rounded-xl text-sm font-semibold transition-all">Noticias</button>
+        <button data-nav="contacto" onclick="navigateTo('contacto')" class="nav-btn-desktop px-3.5 py-2 rounded-xl text-sm font-semibold transition-all">Oyentes</button>
+        <button data-nav="montededios" onclick="navigateTo('montededios')" class="nav-btn-desktop px-3.5 py-2 rounded-xl text-sm font-semibold transition-all">Monte de Dios</button>
+        <button data-nav="plang13" onclick="navigateTo('plang13')" class="nav-btn-desktop px-3.5 py-2 rounded-xl text-sm font-semibold transition-all">Plan G13</button>
+        <button data-nav="nosotros" onclick="navigateTo('nosotros')" class="nav-btn-desktop px-3.5 py-2 rounded-xl text-sm font-semibold transition-all">Nosotros</button>
+      </nav>
+
+      <!-- Acciones Rápidas Derecha -->
+      <div class="flex items-center gap-2">
+        <!-- Botón Guía Técnica / Instalación -->
+        <button onclick="openSetupModal()" title="Guía de Configuración y Servidor" class="p-2.5 rounded-xl bg-royal-800 hover:bg-royal-700 border border-royal-600/50 text-white transition-colors">
+          <i data-lucide="server" class="w-4 h-4 sm:w-5 sm:h-5 text-limeunit-400"></i>
+        </button>
+
+        <!-- Botón Ajustes de Usuario -->
+        <button onclick="navigateTo('ajustes')" title="Configuración de Usuario" class="p-2.5 rounded-xl bg-royal-800 hover:bg-royal-700 border border-royal-600/50 text-white transition-colors relative">
+          <i data-lucide="settings" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+        </button>
+
+        <!-- Botón Panel Administrativo (Verde Limón Sólido con Texto Negro) -->
+        <button onclick="openAdminAccess()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-limeunit-500 hover:bg-limeunit-400 text-black font-bold text-xs sm:text-sm shadow-lime-glow transition-all active:scale-95">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Admin</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- CONTENIDO PRINCIPAL DINÁMICO (SPA VIEWS)                              -->
+  <!-- ===================================================================== -->
+  <main id="app-main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5 pb-40 lg:pb-32">
+    <!-- Las secciones se renderizan dinámicamente aquí para máxima velocidad y reactividad -->
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- BOTÓN FLOTANTE DE WHATSAPP CABINA                                     -->
+  <!-- ===================================================================== -->
+  <a id="floating-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer" aria-label="Escribir por WhatsApp a cabina"
+     class="fixed right-4 bottom-36 lg:bottom-28 z-30 flex items-center gap-2 px-3.5 py-3 rounded-2xl bg-limeunit-500 hover:bg-limeunit-400 text-black font-extrabold text-xs shadow-lime-glow transition-transform hover:scale-105 active:scale-95">
+    <i data-lucide="message-circle" class="w-5 h-5 fill-black"></i>
+    <span class="hidden sm:inline">Cabina WhatsApp</span>
+  </a>
+
+  <!-- ===================================================================== -->
+  <!-- REPRODUCTOR PERSISTENTE INFERIOR + BANDAS DE ESPECTRO EN TIEMPO REAL  -->
+  <!-- ===================================================================== -->
+  <section aria-label="Reproductor en vivo" class="fixed bottom-16 lg:bottom-0 left-0 right-0 z-40 glass-player shadow-2xl">
+    <!-- Barra superior sutil de progreso/señal -->
+    <div class="w-full h-1 bg-royal-800 overflow-hidden">
+      <div id="player-signal-bar" class="h-full bg-limeunit-500 w-0 transition-all duration-500"></div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-3">
+      
+      <!-- Info de Emisión Actual + Mini Carátula -->
+      <div class="flex items-center gap-3 min-w-0 flex-1">
+        <div class="relative w-11 h-11 sm:w-13 sm:h-13 rounded-2xl overflow-hidden bg-royal-800 border border-royal-600 shrink-0">
+          <img id="mini-player-cover" src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=200&q=80" alt="Portada actual" class="w-full h-full object-cover" />
+          <div id="mini-player-disc-overlay" class="hidden absolute inset-0 bg-black/30 flex items-center justify-center">
+            <span class="w-2.5 h-2.5 rounded-full bg-limeunit-500 animate-ping"></span>
+          </div>
+        </div>
+
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <span id="player-status-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-royal-800 text-limeunit-400 border border-limeunit-500/30">
+              <span id="player-status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+              <span id="player-status-text">LISTO PARA CONECTAR</span>
+            </span>
+            <span id="sleep-timer-badge" class="hidden px-2 py-0.5 rounded-md text-[10px] font-bold bg-white text-black">
+              ⏱ <span id="sleep-timer-countdown">00:00</span>
+            </span>
+          </div>
+          <h4 id="mini-player-track" class="text-sm sm:text-base font-bold text-white truncate mt-0.5">Señal Cristiana en Vivo • 24/7</h4>
+          <p id="mini-player-show" class="text-xs text-slate-300 truncate">RADIO UNIT • Música y Palabra</p>
+        </div>
+      </div>
+
+      <!-- Visualizador de Bandas de Frecuencia en Tiempo Real (Canvas Compacto) -->
+      <div class="hidden md:flex flex-col items-center justify-center w-48 lg:w-64 h-12 bg-royal-900/90 rounded-xl border border-royal-600/50 px-2 overflow-hidden">
+        <canvas id="mini-visualizer-canvas" class="w-full h-full"></canvas>
+      </div>
+
+      <!-- Controles Principales de Reproducción -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <!-- Selector Calidad / Temporizador rápido -->
+        <button onclick="openSleepTimerModal()" title="Temporizador de Apagado" class="hidden sm:flex p-2.5 rounded-xl bg-royal-800 hover:bg-royal-700 text-white border border-royal-600/50 transition-colors">
+          <i data-lucide="moon" class="w-4 h-4 text-limeunit-400"></i>
+        </button>
+
+        <!-- Control de Volumen Desktop -->
+        <div class="hidden sm:flex items-center gap-2 bg-royal-800/90 px-3 py-2 rounded-xl border border-royal-600/50">
+          <button onclick="toggleMute()" id="mute-btn" aria-label="Silenciar" class="text-white hover:text-limeunit-400 transition-colors">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
+          </button>
+          <input id="volume-slider" type="range" min="0" max="1" step="0.01" value="0.85" oninput="setVolume(this.value)" aria-label="Volumen" class="lime-slider w-20 lg:w-24" />
+        </div>
+
+        <!-- Botón Compartir lo que suena -->
+        <button onclick="shareCurrentTrack()" title="Compartir lo que está sonando" class="p-2.5 rounded-xl bg-royal-800 hover:bg-royal-700 text-white border border-royal-600/50 transition-colors">
+          <i data-lucide="share-2" class="w-4 h-4"></i>
+        </button>
+
+        <!-- BOTÓN MAESTRO PLAY / PAUSE (Verde Limón Sólido + Texto Negro) -->
+        <button id="master-play-btn" onclick="togglePlay()" aria-label="Reproducir o Pausar Radio"
+                class="flex items-center justify-center gap-2 h-11 sm:h-12 px-4 sm:px-5 rounded-2xl bg-limeunit-500 hover:bg-limeunit-400 text-black font-extrabold text-sm shadow-lime-glow transition-all active:scale-95">
+          <i id="master-play-icon" data-lucide="play" class="w-5 h-5 fill-black"></i>
+          <span id="master-play-label" class="hidden sm:inline">ESCUCHAR</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- BARRA DE NAVEGACIÓN INFERIOR MÓVIL (5 SECCIONES REQUERIDAS)           -->
+  <!-- ===================================================================== -->
+  <nav aria-label="Navegación Móvil Inferior" class="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-royal-950/95 backdrop-blur-lg border-t border-royal-600/60 h-16 px-2 flex items-center justify-around">
+    <button data-nav="inicio" onclick="navigateTo('inicio')" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 px-2 rounded-xl text-xs font-semibold transition-colors">
+      <i data-lucide="radio" class="w-5 h-5"></i>
+      <span>Inicio</span>
+    </button>
+    <button data-nav="programacion" onclick="navigateTo('programacion')" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 px-2 rounded-xl text-xs font-semibold transition-colors">
+      <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+      <span>Programas</span>
+    </button>
+    <button data-nav="montededios" onclick="navigateTo('montededios')" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 px-2 rounded-xl text-xs font-semibold transition-colors">
+      <i data-lucide="church" class="w-5 h-5"></i>
+      <span>Monte Dios</span>
+    </button>
+    <button data-nav="plang13" onclick="navigateTo('plang13')" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 px-2 rounded-xl text-xs font-semibold transition-colors">
+      <i data-lucide="sparkles" class="w-5 h-5"></i>
+      <span>Plan G13</span>
+    </button>
+    <button data-nav="contacto" onclick="navigateTo('contacto')" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 px-2 rounded-xl text-xs font-semibold transition-colors">
+      <i data-lucide="message-square-heart" class="w-5 h-5"></i>
+      <span>Oyentes</span>
+    </button>
+  </nav>
+  <!-- Nota: Locutores, Noticias y Nosotros también son accesibles desde Inicio, menú superior y enlaces internos -->
+
+  <!-- ===================================================================== -->
+  <!-- MODAL GENÉRICO REUTILIZABLE (Detallado, Login Admin, Temporizador)    -->
+  <!-- ===================================================================== -->
+  <div id="global-modal" class="hidden fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div id="global-modal-box" class="bg-royal-850 border border-royal-600 rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl relative my-auto">
+      <button onclick="closeModal()" aria-label="Cerrar ventana" class="absolute top-4 right-4 p-2 rounded-xl bg-royal-800 hover:bg-royal-700 text-white transition-colors">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <div id="global-modal-content"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SCRIPT PRINCIPAL DE APLICACIÓN RADIO UNIT                             -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * ============================================================================
+     * GUÍA RÁPIDA DE PERSONALIZACIÓN PARA EL ADMINISTRADOR DE RADIO UNIT
+     * ============================================================================
+     * Busca los bloques marcados con: // === REEMPLAZAR AQUÍ: ... ===
+     * Todos estos parámetros también pueden modificarse en vivo desde el
+     * Panel de Administración (botón verde "Admin" en la barra superior).
+     */
+
+    // === REEMPLAZAR AQUÍ: LOGOTIPO SVG PROFESIONAL DE RADIO UNIT ===
+    // Puedes reemplazar este SVG por tu propio código SVG o subir una URL de imagen
+    // desde el Panel de Administración -> Configuración General.
+    const DEFAULT_LOGO_SVG = `
+      <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-8 h-8">
+        <rect width="64" height="64" rx="16" fill="#0A192F"/>
+        <!-- Ondas de transmisión tecnológica -->
+        <path d="M14 24C10.5 28.5 10.5 35.5 14 40" stroke="#84CC16" stroke-width="3" stroke-linecap="round"/>
+        <path d="M50 24C53.5 28.5 53.5 35.5 50 40" stroke="#84CC16" stroke-width="3" stroke-linecap="round"/>
+        <path d="M20 27.5C18 30.2 18 33.8 20 36.5" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M44 27.5C46 30.2 46 33.8 44 36.5" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- Cruz estilizada + Espectro de audio central -->
+        <rect x="30" y="14" width="4" height="36" rx="2" fill="#84CC16"/>
+        <rect x="22" y="24" width="20" height="4" rx="2" fill="#FFFFFF"/>
+        <circle cx="32" cy="26" r="3" fill="#061024"/>
+      </svg>
+    `;
+
+    // === REEMPLAZAR AQUÍ: CONFIGURACIÓN INICIAL DE LA EMISORA Y STREAMING ===
+    const DEFAULT_CONFIG = {
+      stationName: "RADIO UNIT",
+      slogan: "Conectando tu fe con el cielo • 24/7",
+      // === REEMPLAZAR AQUÍ: URL REAL DE TU STREAMING (Icecast / Shoutcast / AzuraCast / Zeno.fm HTTPS MP3/AAC) ===
+      // Señal oficial configurada para RADIO UNIT:
+      streamUrlHigh: "https://stream.zeno.fm/ix1tdnufcj5vv",
+      streamUrlLow: "https://stream.zeno.fm/ix1tdnufcj5vv",
+      isLiveEnabled: true,
+      customLogoUrl: "", // Si colocas una URL de imagen PNG/SVG aquí, reemplazará al SVG por defecto
+      heroBannerUrl: "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=1400&q=80",
+      currentTrackTitle: "RADIO UNIT • Señal Cristiana en Vivo",
+      currentTrackArtist: "Transmisión Oficial 24/7",
+      currentCoverUrl: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=400&q=80",
+      // === REEMPLAZAR AQUÍ: NÚMERO DE WHATSAPP DE CABINA (Con código de país, sin + ni espacios) ===
+      whatsappNumber: "5215500000000",
+      whatsappMessage: "¡Hola RADIO UNIT! Les escribo desde la app para enviar un saludo y pedir una canción.",
+      // === REEMPLAZAR AQUÍ: ENLACES A REDES SOCIALES OFICIALES ===
+      socials: {
+        facebook: "https://facebook.com",
+        instagram: "https://instagram.com",
+        tiktok: "https://tiktok.com",
+        youtube: "https://youtube.com",
+        website: "https://radiounit.org"
+      },
+      // === REEMPLAZAR AQUÍ: INFORMACIÓN INSTITUCIONAL DE LA EMISORA ===
+      about: {
+        history: "RADIO UNIT nació con el propósito de unir tecnología de vanguardia y música cristiana contemporánea para llevar un mensaje de esperanza, fe y restauración a cada hogar y dispositivo móvil las 24 horas del día.",
+        mission: "Transmitir contenido cristiano de excelencia musical y espiritual, conectando generaciones a través de plataformas digitales accesibles en todo el mundo.",
+        vision: "Ser la plataforma digital de radio cristiana de referencia global por su innovación tecnológica, cercanía con la audiencia y compromiso con los valores del Reino.",
+        values: ["Fe y Esperanza", "Excelencia Tecnológica", "Unidad Cristiana", "Servicio a la Comunidad", "Integridad"],
+        email: "cabina@radiounit.org",
+        phone: "+52 (55) 1234-5678",
+        location: "Ciudad de México, México • Transmisión Global",
+        website: "https://radiounit.org"
+      },
+      // === REEMPLAZAR AQUÍ: CREDENCIALES DEL PANEL ADMINISTRATIVO (En producción usar Backend/Firebase Auth) ===
+      adminUser: "admin",
+      adminPass: "radiounit2026",
+      /* [EDITAR AQUI: GOOGLE_SHEETS_WEBHOOK_URL]
+         Pega aquí la URL de tu implementación de Google Apps Script (Web App terminada en /exec).
+         También puedes modificarla en vivo desde Panel Admin -> Señal & Marca.
+         Ejemplo: "https://script.google.com/macros/s/AKfycbx.../exec" */
+      googleSheetsWebhookUrl: ""
+    };
+
+    /* [EDITAR AQUI: MINI-SITIO INTERNO IGLESIA MONTE DE DIOS]
+       Modifica libremente textos, horarios de reuniones, ministerios, ubicación,
+       galería y enlaces de la sección "Monte de Dios". */
+    const DEFAULT_MONTE_DE_DIOS = {
+      churchName: "Iglesia Monte de Dios",
+      tagline: "Un lugar de presencia, restauración y familia en Cristo",
+      heroImage: "https://images.unsplash.com/photo-1438232992991-995b7058bbb3?auto=format&fit=crop&w=1400&q=80",
+      welcomeMessage: "En Monte de Dios creemos en una iglesia viva, centrada en la Palabra, la oración y el servicio genuino. Ya sea que nos visites de forma presencial o nos escuches a través de RADIO UNIT, aquí hay un lugar para ti y tu familia.",
+      pastors: "Pastores Generales • Ministerio Monte de Dios",
+      address: "[EDITAR AQUI: Dirección completa de Monte de Dios, Ciudad / Estado]",
+      mapsUrl: "https://maps.google.com",
+      whatsappChurch: "5215500000000",
+      livestreamLabel: "Escuchar transmisión vinculada en RADIO UNIT",
+      services: [
+        { day: "Domingos", time: "10:00 AM", name: "Celebración Familiar & Palabra", detail: "Adoración congregacional, enseñanza bíblica y atención infantil." },
+        { day: "Miércoles", time: "19:30 PM", name: "Noche de Oración y Estudio", detail: "Clamor intercesor, fortalecimiento espiritual y comunión." },
+        { day: "Sábados", time: "17:00 PM", name: "Reunión de Jóvenes y Matrimonios", detail: "Espacios de crecimiento, mentores y vida en comunidad." }
+      ],
+      ministries: [
+        { title: "Alabanza y Adoración", desc: "Dirección musical y formación de adoradores al servicio de la casa." },
+        { title: "Niños y Familias", desc: "Enseñanza bíblica creativa y acompañamiento para el hogar." },
+        { title: "Intercesión y Ayuda", desc: "Oración por peticiones y respaldo solidario a la comunidad." }
+      ],
+      gallery: [
+        { title: "Tiempo de Adoración", img: "https://images.unsplash.com/photo-1507838153414-b4b713384a76?auto=format&fit=crop&w=800&q=80" },
+        { title: "Comunidad y Palabra", img: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80" },
+        { title: "Servicio y Unidad", img: "https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=800&q=80" }
+      ]
+    };
+
+    /* [EDITAR AQUI: MINI-SITIO INTERNO PLAN G13]
+       Modifica libremente propósito, proyectos, etapas/iniciativas, formas de sumarse
+       y enlaces de la sección "Plan G13". */
+    const DEFAULT_PLAN_G13 = {
+      programName: "Plan G13",
+      subtitle: "Visión, formación, medios y acción transformadora",
+      heroImage: "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=1400&q=80",
+      purpose: "Plan G13 es una iniciativa estratégica y ministerial enfocada en levantar liderazgo, impulsar proyectos comunitarios y multiplicar el alcance del mensaje mediante herramientas digitales y de comunicación como RADIO UNIT.",
+      coordinator: "[EDITAR AQUI: Nombre del coordinador o equipo líder de Plan G13]",
+      contactLink: "https://wa.me/5215500000000",
+      pillars: [
+        { code: "G13 • 01", title: "Formación y Discipulado", desc: "Capacitación práctica, mentoría y acompañamiento para nuevos líderes y servidores." },
+        { code: "G13 • 02", title: "Medios y Alcance Digital", desc: "Producción audiovisual, radio en línea y difusión de contenido edificante 24/7." },
+        { code: "G13 • 03", title: "Impacto Social y Comunitario", desc: "Jornadas de apoyo, visitas, campañas solidarias y respaldo a familias." }
+      ],
+      initiatives: [
+        { title: "Red de Grupos y Células G13", status: "Activo", summary: "Encuentros semanales de amistad, oración y estudio bíblico en hogares." },
+        { title: "Producción & Señal Unit", status: "En marcha", summary: "Fortalecimiento técnico y de contenidos para llegar a más oyentes cada mes." },
+        { title: "Brigada de Esperanza", status: "Convocatoria abierta", summary: "Iniciativas de ayuda práctica y acompañamiento comunitario." }
+      ],
+      howToJoinSteps: [
+        "Elige el área o proyecto de Plan G13 donde deseas aportar tu tiempo o talento.",
+        "Envía tu mensaje directo desde la sección Oyentes o contáctanos por WhatsApp.",
+        "Intégrate a la reunión de bienvenida y al equipo de trabajo asignado."
+      ]
+    };
+
+    // === REEMPLAZAR AQUÍ: PROGRAMACIÓN DEMOSTRATIVA ===
+    const DEFAULT_PROGRAMS = [
+      {
+        id: "prog-1",
+        title: "Despertar en Su Presencia",
+        host: "Pastor Daniel Morales",
+        day: "Lunes",
+        startTime: "06:00",
+        endTime: "09:00",
+        category: "Devocional & Adoración",
+        featured: true,
+        image: "https://images.unsplash.com/photo-1507838153414-b4b713384a76?auto=format&fit=crop&w=800&q=80",
+        description: "Comienza tu mañana con oración en vivo, reflexión bíblica y los mejores cantos de adoración contemporánea."
+      },
+      {
+        id: "prog-2",
+        title: "Conexión Urbana Cristiana",
+        host: "Valeria Ríos",
+        day: "Lunes",
+        startTime: "12:00",
+        endTime: "15:00",
+        category: "Pop & Urbano Cristiano",
+        featured: true,
+        image: "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=800&q=80",
+        description: "Los lanzamientos más frescos de la música cristiana juvenil, entrevistas con artistas y saludos de los oyentes."
+      },
+      {
+        id: "prog-3",
+        title: "Noches de Intimidad y Fe",
+        host: "Carlos & Sofía Méndez",
+        day: "Martes",
+        startTime: "20:00",
+        endTime: "23:00",
+        category: "Worship & Oración",
+        featured: true,
+        image: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=800&q=80",
+        description: "Un espacio tranquilo para cerrar el día entregando tus peticiones de oración en cabina."
+      },
+      {
+        id: "prog-4",
+        title: "Top 20 Cristiano Semanal",
+        host: "DJ Marcos Silva",
+        day: "Viernes",
+        startTime: "17:00",
+        endTime: "19:00",
+        category: "Éxitos & Estrenos",
+        featured: true,
+        image: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=800&q=80",
+        description: "El conteo oficial con las 20 canciones cristianas más solicitadas por la audiencia de RADIO UNIT."
+      },
+      {
+        id: "prog-5",
+        title: "Culto Unido Dominical",
+        host: "Equipo Ministerial Unit",
+        day: "Domingo",
+        startTime: "10:00",
+        endTime: "13:00",
+        category: "Transmisión Especial",
+        featured: false,
+        image: "https://images.unsplash.com/photo-1438232992991-995b7058bbb3?auto=format&fit=crop&w=800&q=80",
+        description: "Transmisión especial dominical con alabanza congregacional y mensaje edificante para toda la familia."
+      }
+    ];
+
+    // === REEMPLAZAR AQUÍ: LOCUTORES DEMOSTRATIVOS ===
+    const DEFAULT_HOSTS = [
+      {
+        id: "host-1",
+        name: "Daniel Morales",
+        role: "Conductor Matutino & Director de Contenido",
+        program: "Despertar en Su Presencia",
+        schedule: "Lunes a Viernes • 06:00 - 09:00",
+        photo: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80",
+        bio: "Apasionado por la comunicación cristiana y la enseñanza bíblica práctica. Más de 10 años acompañando mañanas en radio digital.",
+        quote: "Cada canción es una semilla de esperanza en el corazón del oyente.",
+        instagram: "https://instagram.com",
+        facebook: "https://facebook.com"
+      },
+      {
+        id: "host-2",
+        name: "Valeria Ríos",
+        role: "Locutora Juvenil & Productora Musical",
+        program: "Conexión Urbana Cristiana",
+        schedule: "Lunes a Viernes • 12:00 - 15:00",
+        photo: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=600&q=80",
+        bio: "Amante de los nuevos sonidos cristianos, entrevistas exclusivas y dinámicas interactivas con toda la comunidad joven.",
+        quote: "La música que edifica también suena moderna y llena de vida.",
+        instagram: "https://instagram.com",
+        facebook: "https://facebook.com"
+      },
+      {
+        id: "host-3",
+        name: "Marcos Silva",
+        role: "DJ & Programador Musical",
+        program: "Top 20 Cristiano Semanal",
+        schedule: "Viernes • 17:00 - 19:00",
+        photo: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80",
+        bio: "Encargado de seleccionar los estrenos internacionales y mezclas especiales para mantener la señal vibrante las 24 horas.",
+        quote: "Conectamos ritmos actuales con un mensaje eterno.",
+        instagram: "https://instagram.com",
+        facebook: "https://facebook.com"
+      }
+    ];
+
+    // === REEMPLAZAR AQUÍ: NOTICIAS Y NOVEDADES DEMOSTRATIVAS ===
+    const DEFAULT_NEWS = [
+      {
+        id: "news-1",
+        title: "Estrenamos Nueva Plataforma Digital y App Web de RADIO UNIT",
+        category: "Novedades",
+        date: "2026-12-05",
+        image: "https://images.unsplash.com/photo-1590602847861-f357a9332bbc?auto=format&fit=crop&w=900&q=80",
+        summary: "Disfruta de audio cristalino 24/7, bandas de frecuencia en tiempo real, programación interactiva y contacto directo con cabina.",
+        content: "Nos alegra presentar la nueva experiencia digital de RADIO UNIT. Diseñada pensando en la velocidad, estabilidad en conexiones móviles y facilidad de uso, ahora puedes interactuar en vivo, solicitar tus canciones favoritas y programar recordatorios de tus programas cristianos preferidos."
+      },
+      {
+        id: "news-2",
+        title: "Noche de Adoración Unida: Transmisión Especial en Vivo",
+        category: "Eventos",
+        date: "2026-12-12",
+        image: "https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=900&q=80",
+        summary: "Este viernes transmitiremos en vivo desde el Auditorio Central con bandas invitadas y tiempos de oración.",
+        content: "Prepárate para vivir una noche inolvidable de adoración congregacional. Podrás seguir cada momento a través de la señal oficial de RADIO UNIT y enviar tus peticiones de oración en tiempo real desde nuestra sección de Oyentes."
+      },
+      {
+        id: "news-3",
+        title: "Lo Nuevo de la Música Cristiana: Lanzamientos del Mes",
+        category: "Música",
+        date: "2026-12-01",
+        image: "https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=900&q=80",
+        summary: "Conoce las nuevas producciones de adoración y pop cristiano que ya están sonando en nuestra rotación diaria.",
+        content: "Nuestro equipo de programación ha seleccionado los sencillos más inspiradores de este mes. Escúchalos durante todo el día y vota por tu favorito en el Top 20 Semanal."
+      }
+    ];
+
+    // ============================================================================
+    // ESTADO GLOBAL PERSISTENTE (LocalStorage como Base de Datos Local Reactiva)
+    // ============================================================================
+    const STORAGE_KEY = "RADIO_UNIT_DB_V1";
+
+    function loadAppState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          const mergedConfig = {
+            ...DEFAULT_CONFIG,
+            ...parsed.config,
+            socials: { ...DEFAULT_CONFIG.socials, ...(parsed.config?.socials || {}) },
+            about: { ...DEFAULT_CONFIG.about, ...(parsed.config?.about || {}) }
+          };
+
+          // Migrar automáticamente si en localStorage seguía la URL de demostración anterior
+          const oldDemoUrl = "https://stream.zeno.fm/f3wvbbqmdg8uv";
+          if (!mergedConfig.streamUrlHigh || mergedConfig.streamUrlHigh === oldDemoUrl) {
+            mergedConfig.streamUrlHigh = DEFAULT_CONFIG.streamUrlHigh;
+          }
+          if (!mergedConfig.streamUrlLow || mergedConfig.streamUrlLow === oldDemoUrl) {
+            mergedConfig.streamUrlLow = DEFAULT_CONFIG.streamUrlLow;
+          }
+
+          return {
+            config: mergedConfig,
+            monteDeDios: {
+              ...DEFAULT_MONTE_DE_DIOS,
+              ...(parsed.monteDeDios || {}),
+              services: parsed.monteDeDios?.services || DEFAULT_MONTE_DE_DIOS.services,
+              ministries: parsed.monteDeDios?.ministries || DEFAULT_MONTE_DE_DIOS.ministries,
+              gallery: parsed.monteDeDios?.gallery || DEFAULT_MONTE_DE_DIOS.gallery
+            },
+            planG13: {
+              ...DEFAULT_PLAN_G13,
+              ...(parsed.planG13 || {}),
+              pillars: parsed.planG13?.pillars || DEFAULT_PLAN_G13.pillars,
+              initiatives: parsed.planG13?.initiatives || DEFAULT_PLAN_G13.initiatives,
+              howToJoinSteps: parsed.planG13?.howToJoinSteps || DEFAULT_PLAN_G13.howToJoinSteps
+            },
+            programs: parsed.programs || DEFAULT_PROGRAMS,
+            hosts: parsed.hosts || DEFAULT_HOSTS,
+            news: parsed.news || DEFAULT_NEWS,
+            messages: parsed.messages || [
+              { id: "msg-demo-1", type: "Saludo", name: "Andrea Gómez", song: "", text: "¡Bendiciones equipo de RADIO UNIT! Escuchándolos desde temprano en el trabajo.", reply: "", approved: true, syncStatus: "local", date: "Hoy, 08:15" },
+              { id: "msg-demo-2", type: "Canción", name: "Josué Hernández", song: "Hermoso Nombre - Hillsong", text: "Para mi familia que va en camino a la escuela.", reply: "¡Sonando en programación! Bendiciones para tu familia.", approved: true, syncStatus: "local", date: "Hoy, 09:40" }
+            ],
+            poll: parsed.poll || {
+              question: "¿Qué estilo musical te gustaría escuchar más en las tardes?",
+              options: [
+                { id: "opt-1", label: "Adoración & Worship", votes: 48 },
+                { id: "opt-2", label: "Pop Cristiano Actual", votes: 35 },
+                { id: "opt-3", label: "Urbano & Juvenil", votes: 22 }
+              ],
+              votedOptionId: null
+            },
+            favorites: parsed.favorites || [],
+            userPrefs: parsed.userPrefs || {
+              autoPlay: false,
+              quality: "high", // 'high' | 'low'
+              notificationsEnabled: false
+            },
+            stats: parsed.stats || {
+              totalPlays: 1428,
+              registeredUsers: 392,
+              peakHours: [
+                { hour: "06h", value: 65 },
+                { hour: "09h", value: 92 },
+                { hour: "12h", value: 84 },
+                { hour: "15h", value: 58 },
+                { hour: "18h", value: 76 },
+                { hour: "21h", value: 95 }
+              ],
+              regions: [
+                { name: "México", pct: 46 },
+                { name: "Estados Unidos", pct: 24 },
+                { name: "Colombia", pct: 14 },
+                { name: "Argentina / Otros", pct: 16 }
+              ]
+            }
+          };
+        }
+      } catch (e) {
+        console.warn("Error leyendo almacenamiento local:", e);
+      }
+      return {
+        config: DEFAULT_CONFIG,
+        monteDeDios: DEFAULT_MONTE_DE_DIOS,
+        planG13: DEFAULT_PLAN_G13,
+        programs: DEFAULT_PROGRAMS,
+        hosts: DEFAULT_HOSTS,
+        news: DEFAULT_NEWS,
+        messages: [
+          { id: "msg-demo-1", type: "Saludo", name: "Andrea Gómez", song: "", text: "¡Bendiciones equipo de RADIO UNIT! Escuchándolos desde temprano en el trabajo.", reply: "", approved: true, syncStatus: "local", date: "Hoy, 08:15" },
+          { id: "msg-demo-2", type: "Canción", name: "Josué Hernández", song: "Hermoso Nombre - Hillsong", text: "Para mi familia que va en camino a la escuela.", reply: "¡Sonando en programación! Bendiciones para tu familia.", approved: true, syncStatus: "local", date: "Hoy, 09:40" }
+        ],
+        poll: {
+          question: "¿Qué estilo musical te gustaría escuchar más en las tardes?",
+          options: [
+            { id: "opt-1", label: "Adoración & Worship", votes: 48 },
+            { id: "opt-2", label: "Pop Cristiano Actual", votes: 35 },
+            { id: "opt-3", label: "Urbano & Juvenil", votes: 22 }
+          ],
+          votedOptionId: null
+        },
+        favorites: [],
+        userPrefs: { autoPlay: false, quality: "high", notificationsEnabled: false },
+        stats: {
+          totalPlays: 1428,
+          registeredUsers: 392,
+          peakHours: [
+            { hour: "06h", value: 65 },
+            { hour: "09h", value: 92 },
+            { hour: "12h", value: 84 },
+            { hour: "15h", value: 58 },
+            { hour: "18h", value: 76 },
+            { hour: "21h", value: 95 }
+          ],
+          regions: [
+            { name: "México", pct: 46 },
+            { name: "Estados Unidos", pct: 24 },
+            { name: "Colombia", pct: 14 },
+            { name: "Argentina / Otros", pct: 16 }
+          ]
+        }
+      };
+    }
+
+    let state = loadAppState();
+    let currentRoute = "inicio";
+    let selectedScheduleDay = getCurrentDayNameSpanish();
+    let selectedNewsCategory = "Todas";
+    let isAdminAuthenticated = sessionStorage.getItem("RADIO_UNIT_ADMIN_AUTH") === "true";
+    let adminActiveTab = "general";
+
+    function saveAppState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error("No se pudo guardar en localStorage:", e);
+      }
+    }
+
+    function getCurrentDayNameSpanish() {
+      const days = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+      return days[new Date().getDay()];
+    }
+
+    // ============================================================================
+    // MOTOR DE AUDIO EN VIVO + VISUALIZADOR DE BANDAS EN TIEMPO REAL
+    // ============================================================================
+    const audioEl = document.getElementById("radio-audio-engine");
+    let isPlaying = false;
+    let isBuffering = false;
+    let reconnectTimer = null;
+    let sleepTimerInterval = null;
+    let sleepSecondsRemaining = 0;
+
+    // Web Audio API para análisis de espectro real con fallback armónico suave
+    let audioCtx = null;
+    let analyser = null;
+    let dataArray = null;
+    let sourceNodeConnected = false;
+
+    function initAudioContextIfPossible() {
+      if (audioCtx) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 64;
+        dataArray = new Uint8Array(analyser.frequencyBinCount);
+        const source = audioCtx.createMediaElementSource(audioEl);
+        source.connect(analyser);
+        analyser.connect(audioCtx.destination);
+        sourceNodeConnected = true;
+      } catch (err) {
+        // Algunos servidores Icecast sin cabeceras CORS reproducen bien en <audio>
+        // pero bloquean AnalyserNode; nuestro motor visual cambia automáticamente a modo rítmico reactivo.
+        console.info("Visualizador operando en modo armónico reactivo:", err.message);
+      }
+    }
+
+    function getActiveStreamUrl() {
+      return state.userPrefs.quality === "low" && state.config.streamUrlLow
+        ? state.config.streamUrlLow
+        : state.config.streamUrlHigh;
+    }
+
+    function updatePlayerUIStatus(statusType, customText) {
+      const badgeText = document.getElementById("player-status-text");
+      const dot = document.getElementById("player-status-dot");
+      const playIcon = document.getElementById("master-play-icon");
+      const playLabel = document.getElementById("master-play-label");
+      const signalBar = document.getElementById("player-signal-bar");
+      const discOverlay = document.getElementById("mini-player-disc-overlay");
+
+      // Actualizar también el botón gigante del Hero si estamos en Inicio
+      const heroPlayIcon = document.getElementById("hero-play-icon");
+      const heroPlayLabel = document.getElementById("hero-play-label");
+
+      if (statusType === "playing") {
+        badgeText.textContent = customText || "SEÑAL EN VIVO";
+        dot.className = "w-2 h-2 rounded-full bg-limeunit-500 animate-live-dot";
+        playIcon.setAttribute("data-lucide", "pause");
+        if (playLabel) playLabel.textContent = "PAUSAR";
+        if (heroPlayIcon) heroPlayIcon.setAttribute("data-lucide", "pause");
+        if (heroPlayLabel) heroPlayLabel.textContent = "PAUSAR SEÑAL EN VIVO";
+        signalBar.style.width = "100%";
+        discOverlay.classList.remove("hidden");
+      } else if (statusType === "loading") {
+        badgeText.textContent = customText || "CONECTANDO SEÑAL...";
+        dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-ping";
+        playIcon.setAttribute("data-lucide", "loader-2");
+        if (playLabel) playLabel.textContent = "CONECTANDO";
+        if (heroPlayIcon) heroPlayIcon.setAttribute("data-lucide", "loader-2");
+        if (heroPlayLabel) heroPlayLabel.textContent = "CONECTANDO...";
+        signalBar.style.width = "55%";
+        discOverlay.classList.add("hidden");
+      } else if (statusType === "offline") {
+        badgeText.textContent = customText || "EMISORA FUERA DE LÍNEA";
+        dot.className = "w-2 h-2 rounded-full bg-red-500";
+        playIcon.setAttribute("data-lucide", "play");
+        if (playLabel) playLabel.textContent = "REINTENTAR";
+        if (heroPlayIcon) heroPlayIcon.setAttribute("data-lucide", "play");
+        if (heroPlayLabel) heroPlayLabel.textContent = "REINTENTAR CONEXIÓN";
+        signalBar.style.width = "0%";
+        discOverlay.classList.add("hidden");
+      } else {
+        badgeText.textContent = customText || "LISTO PARA CONECTAR";
+        dot.className = "w-2 h-2 rounded-full bg-slate-400";
+        playIcon.setAttribute("data-lucide", "play");
+        if (playLabel) playLabel.textContent = "ESCUCHAR";
+        if (heroPlayIcon) heroPlayIcon.setAttribute("data-lucide", "play");
+        if (heroPlayLabel) heroPlayLabel.textContent = "ESCUCHAR EN VIVO";
+        signalBar.style.width = "0%";
+        discOverlay.classList.add("hidden");
+      }
+      lucide.createIcons();
+    }
+
+    async function togglePlay() {
+      if (!state.config.isLiveEnabled) {
+        showToast("La transmisión está pausada temporalmente desde administración.", "warning");
+        updatePlayerUIStatus("offline", "TRANSMISIÓN PAUSADA");
+        return;
+      }
+
+      if (isPlaying) {
+        pauseStream();
+      } else {
+        await playStream();
+      }
+    }
+
+    async function playStream() {
+      const streamUrl = getActiveStreamUrl();
+      if (!streamUrl) {
+        showToast("Configura una URL de streaming válida en el Panel Admin.", "error");
+        return;
+      }
+
+      clearTimeout(reconnectTimer);
+      isBuffering = true;
+      updatePlayerUIStatus("loading", "CONECTANDO...");
+
+      try {
+        initAudioContextIfPossible();
+        if (audioCtx && audioCtx.state === "suspended") {
+          await audioCtx.resume();
+        }
+
+        // Añadir cache-buster suave para streams en vivo
+        const separator = streamUrl.includes("?") ? "&" : "?";
+        audioEl.src = `${streamUrl}${separator}t=${Date.now()}`;
+        audioEl.load();
+        await audioEl.play();
+
+        isPlaying = true;
+        isBuffering = false;
+        state.stats.totalPlays += 1;
+        saveAppState();
+        updatePlayerUIStatus("playing", "EN VIVO • HD");
+        setupMediaSession();
+      } catch (error) {
+        console.error("Error al iniciar reproducción:", error);
+        isPlaying = false;
+        isBuffering = false;
+        updatePlayerUIStatus("offline", "ERROR DE SEÑAL");
+        showToast("No se pudo conectar al flujo de audio. Verifica la URL de streaming o tu conexión.", "error");
+      }
+    }
+
+    function pauseStream() {
+      clearTimeout(reconnectTimer);
+      audioEl.pause();
+      audioEl.removeAttribute("src");
+      audioEl.load();
+      isPlaying = false;
+      isBuffering = false;
+      updatePlayerUIStatus("paused", "EN PAUSA");
+    }
+
+    function setVolume(val) {
+      const num = parseFloat(val);
+      audioEl.volume = num;
+      audioEl.muted = num === 0;
+      const muteBtn = document.getElementById("mute-btn");
+      if (muteBtn) {
+        muteBtn.innerHTML = `<i data-lucide="${num === 0 ? 'volume-x' : 'volume-2'}" class="w-4 h-4"></i>`;
+        lucide.createIcons();
+      }
+    }
+
+    function toggleMute() {
+      audioEl.muted = !audioEl.muted;
+      const slider = document.getElementById("volume-slider");
+      if (slider) slider.value = audioEl.muted ? 0 : audioEl.volume || 0.85;
+      setVolume(audioEl.muted ? 0 : audioEl.volume || 0.85);
+    }
+
+    // Eventos de resiliencia y reconexión automática del streaming
+    audioEl.addEventListener("waiting", () => {
+      if (isPlaying) updatePlayerUIStatus("loading", "ALMACENANDO BÚFER...");
+    });
+
+    audioEl.addEventListener("playing", () => {
+      isPlaying = true;
+      isBuffering = false;
+      updatePlayerUIStatus("playing", "EN VIVO • ACTIVO");
+    });
+
+    audioEl.addEventListener("error", () => {
+      if (isPlaying || isBuffering) {
+        updatePlayerUIStatus("loading", "RECONECTANDO SEÑAL...");
+        clearTimeout(reconnectTimer);
+        reconnectTimer = setTimeout(() => {
+          if (isPlaying || isBuffering) playStream();
+        }, 4000);
+      }
+    });
+
+    // Media Session API (Controles en pantalla de bloqueo y notificaciones del sistema)
+    function setupMediaSession() {
+      if ("mediaSession" in navigator) {
+        const liveProg = getCurrentLiveProgram();
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: state.config.currentTrackTitle || "Señal Cristiana en Vivo",
+          artist: liveProg ? `${liveProg.title} • ${liveProg.host}` : state.config.stationName,
+          album: state.config.stationName,
+          artwork: [
+            { src: state.config.currentCoverUrl, sizes: "512x512", type: "image/jpeg" }
+          ]
+        });
+        navigator.mediaSession.setActionHandler("play", () => playStream());
+        navigator.mediaSession.setActionHandler("pause", () => pauseStream());
+      }
+    }
+
+    // ============================================================================
+    // VISUALIZADOR DE BANDAS DE FRECUENCIA EN TIEMPO REAL (CANVAS 60 FPS)
+    // ============================================================================
+    let wavePhase = 0;
+
+    function renderVisualizerFrame() {
+      requestAnimationFrame(renderVisualizerFrame);
+      wavePhase += 0.08;
+
+      const canvases = [
+        document.getElementById("hero-visualizer-canvas"),
+        document.getElementById("mini-visualizer-canvas")
+      ].filter(Boolean);
+
+      let hasRealFrequency = false;
+      if (isPlaying && analyser && dataArray && sourceNodeConnected) {
+        analyser.getByteFrequencyData(dataArray);
+        const sum = dataArray.reduce((a, b) => a + b, 0);
+        if (sum > 10) hasRealFrequency = true;
+      }
+
+      canvases.forEach((canvas) => {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
+          canvas.width = Math.floor(rect.width * dpr);
+          canvas.height = Math.floor(rect.height * dpr);
+        }
+
+        const ctx = canvas.getContext("2d");
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, rect.width, rect.height);
+
+        const isHero = canvas.id === "hero-visualizer-canvas";
+        const barCount = isHero ? 36 : 24;
+        const gap = isHero ? 4 : 3;
+        const barWidth = Math.max(2, (rect.width - gap * (barCount - 1)) / barCount);
+
+        for (let i = 0; i < barCount; i++) {
+          let normalized = 0.08;
+
+          if (isPlaying) {
+            if (hasRealFrequency) {
+              const binIndex = Math.floor((i / barCount) * (dataArray.length * 0.75));
+              normalized = Math.max(0.12, dataArray[binIndex] / 255);
+            } else {
+              // Simulación armónica multi-banda sincronizada con el pulso musical
+              const wave1 = Math.sin(wavePhase * 1.4 + i * 0.45);
+              const wave2 = Math.cos(wavePhase * 2.1 - i * 0.3);
+              const beat = Math.abs(Math.sin(wavePhase * 0.9));
+              const centerEnvelope = 1 - Math.abs((i - barCount / 2) / (barCount / 2)) * 0.45;
+              normalized = Math.max(0.14, ((wave1 + wave2 + 2) / 4) * (0.45 + beat * 0.55) * centerEnvelope);
+            }
+          } else {
+            // Onda en reposo elegante
+            normalized = 0.08 + Math.sin(wavePhase * 0.4 + i * 0.35) * 0.03;
+          }
+
+          const barHeight = Math.max(4, normalized * (rect.height - 6));
+          const x = i * (barWidth + gap);
+          const y = isHero ? (rect.height - barHeight) / 2 : rect.height - barHeight;
+
+          // Degradado Verde Limón -> Blanco brillante en picos altos
+          const grad = ctx.createLinearGradient(0, y, 0, y + barHeight);
+          grad.addColorStop(0, normalized > 0.72 ? "#FFFFFF" : "#A3E635");
+          grad.addColorStop(0.6, "#84CC16");
+          grad.addColorStop(1, "#1E3A8A");
+
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.roundRect(x, y, barWidth, barHeight, 4);
+          ctx.fill();
+        }
+        ctx.restore();
+      });
+    }
+
+    // ============================================================================
+    // TEMPORIZADOR DE APAGADO (SLEEP TIMER)
+    // ============================================================================
+    function openSleepTimerModal() {
+      openModal(`
+        <div class="space-y-5">
+          <div class="flex items-center gap-3">
+            <div class="p-3 rounded-2xl bg-limeunit-500 text-black">
+              <i data-lucide="moon" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h3 class="text-xl font-display font-extrabold text-white">Temporizador de Apagado</h3>
+              <p class="text-sm text-slate-300">Programa el apagado automático mientras descansas escuchando la radio.</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            ${[15, 30, 45, 60].map(mins => `
+              <button onclick="startSleepTimer(${mins}); closeModal();" class="py-3.5 px-4 rounded-2xl bg-royal-800 hover:bg-limeunit-500 hover:text-black border border-royal-600 font-bold text-sm transition-all">
+                ${mins} min
+              </button>
+            `).join("")}
+          </div>
+          ${sleepSecondsRemaining > 0 ? `
+            <button onclick="cancelSleepTimer(); closeModal();" class="w-full py-3 rounded-2xl bg-red-600/20 hover:bg-red-600 text-white border border-red-500/40 font-bold text-sm transition-colors">
+              Cancelar temporizador activo
+            </button>
+          ` : ""}
+        </div>
+      `);
+    }
+
+    function startSleepTimer(minutes) {
+      clearInterval(sleepTimerInterval);
+      sleepSecondsRemaining = minutes * 60;
+      const badge = document.getElementById("sleep-timer-badge");
+      const countdownEl = document.getElementById("sleep-timer-countdown");
+      badge.classList.remove("hidden");
+
+      const updateText = () => {
+        const m = Math.floor(sleepSecondsRemaining / 60).toString().padStart(2, "0");
+        const s = (sleepSecondsRemaining % 60).toString().padStart(2, "0");
+        countdownEl.textContent = `${m}:${s}`;
+      };
+      updateText();
+      showToast(`Temporizador activado: la radio se apagará en ${minutes} minutos.`, "success");
+
+      sleepTimerInterval = setInterval(() => {
+        sleepSecondsRemaining -= 1;
+        if (sleepSecondsRemaining <= 0) {
+          cancelSleepTimer();
+          pauseStream();
+          showToast("Temporizador finalizado. La reproducción se ha detenido.", "info");
+        } else {
+          updateText();
+        }
+      }, 1000);
+    }
+
+    function cancelSleepTimer() {
+      clearInterval(sleepTimerInterval);
+      sleepSecondsRemaining = 0;
+      document.getElementById("sleep-timer-badge").classList.add("hidden");
+    }
+
+    // ============================================================================
+    // IDENTIFICACIÓN DE PROGRAMA EN VIVO SEGÚN DÍA Y HORA
+    // ============================================================================
+    function getCurrentLiveProgram() {
+      const today = getCurrentDayNameSpanish();
+      const now = new Date();
+      const currentMins = now.getHours() * 60 + now.getMinutes();
+
+      const todaysPrograms = state.programs.filter(p => p.day === today);
+      for (const prog of todaysPrograms) {
+        const [sh, sm] = prog.startTime.split(":").map(Number);
+        const [eh, em] = prog.endTime.split(":").map(Number);
+        const startMins = sh * 60 + sm;
+        const endMins = eh * 60 + em;
+        if (currentMins >= startMins && currentMins < endMins) {
+          return prog;
+        }
+      }
+      return state.programs[0] || null;
+    }
+
+    // ============================================================================
+    // ACTUALIZACIÓN DE IDENTIDAD GLOBAL EN HEADER Y REPRODUCTOR
+    // ============================================================================
+    function syncGlobalBranding() {
+      document.title = `${state.config.stationName} | Señal Cristiana en Vivo 24/7`;
+      document.getElementById("header-station-name").textContent = state.config.stationName;
+      document.getElementById("header-station-slogan").textContent = state.config.slogan;
+
+      const logoContainer = document.getElementById("header-logo-container");
+      if (state.config.customLogoUrl && state.config.customLogoUrl.trim() !== "") {
+        logoContainer.innerHTML = `<img src="${state.config.customLogoUrl}" alt="${state.config.stationName}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML = DEFAULT_LOGO_SVG" />`;
+      } else {
+        logoContainer.innerHTML = DEFAULT_LOGO_SVG;
+      }
+
+      const livePill = document.getElementById("header-live-pill");
+      if (state.config.isLiveEnabled) {
+        livePill.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-limeunit-500 text-black";
+        livePill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-black animate-live-dot"></span> EN VIVO`;
+      } else {
+        livePill.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-700 text-white";
+        livePill.innerHTML = `OFFLINE`;
+      }
+
+      // Actualizar WhatsApp flotante
+      const waBtn = document.getElementById("floating-whatsapp-btn");
+      const cleanPhone = (state.config.whatsappNumber || "").replace(/\D/g, "");
+      waBtn.href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(state.config.whatsappMessage)}`;
+
+      // Actualizar Mini Reproductor
+      const liveProg = getCurrentLiveProgram();
+      document.getElementById("mini-player-track").textContent = state.config.currentTrackTitle;
+      document.getElementById("mini-player-show").textContent = liveProg
+        ? `${liveProg.title} • Con ${liveProg.host}`
+        : `${state.config.stationName} • Transmisión 24/7`;
+      document.getElementById("mini-player-cover").src = state.config.currentCoverUrl;
+    }
+
+    // ============================================================================
+    // NAVEGACIÓN ENTRE SECCIONES
+    // ============================================================================
+    function navigateTo(route) {
+      currentRoute = route;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+
+      // Actualizar estilos activos en navegación desktop
+      document.querySelectorAll(".nav-btn-desktop").forEach(btn => {
+        const isActive = btn.dataset.nav === route;
+        btn.className = isActive
+          ? "nav-btn-desktop px-4 py-2 rounded-xl text-sm font-extrabold bg-limeunit-500 text-black shadow-lime-glow transition-all"
+          : "nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold text-slate-200 hover:text-white hover:bg-royal-800 transition-all";
+      });
+
+      // Actualizar estilos activos en navegación móvil
+      document.querySelectorAll(".nav-btn-mobile").forEach(btn => {
+        const isActive = btn.dataset.nav === route;
+        btn.className = isActive
+          ? "nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 px-2.5 rounded-xl text-xs font-extrabold text-limeunit-400 transition-colors"
+          : "nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 px-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white transition-colors";
+      });
+
+      renderCurrentView();
+    }
+
+    function renderCurrentView() {
+      const container = document.getElementById("app-main-content");
+      switch (currentRoute) {
+        case "inicio":
+          container.innerHTML = renderInicioView();
+          break;
+        case "programacion":
+          container.innerHTML = renderProgramacionView();
+          break;
+        case "locutores":
+          container.innerHTML = renderLocutoresView();
+          break;
+        case "noticias":
+          container.innerHTML = renderNoticiasView();
+          break;
+        case "contacto":
+          container.innerHTML = renderContactoView();
+          break;
+        case "montededios":
+          container.innerHTML = renderMonteDeDiosView();
+          break;
+        case "plang13":
+          container.innerHTML = renderPlanG13View();
+          break;
+        case "nosotros":
+          container.innerHTML = renderNosotrosView();
+          break;
+        case "ajustes":
+          container.innerHTML = renderAjustesView();
+          break;
+        case "admin":
+          container.innerHTML = isAdminAuthenticated ? renderAdminDashboardView() : renderInicioView();
+          break;
+        default:
+          container.innerHTML = renderInicioView();
+      }
+      lucide.createIcons();
+    }
+
+    // ============================================================================
+    // VISTA 1: PANTALLA PRINCIPAL (INICIO)
+    // ============================================================================
+    function renderInicioView() {
+      const liveProg = getCurrentLiveProgram();
+      const featuredProgs = state.programs.filter(p => p.featured).slice(0, 4);
+      const latestNews = state.news.slice(0, 3);
+      const socials = state.config.socials;
+
+      return `
+        <div class="space-y-8">
+          <!-- HERO PRINCIPAL DE TRANSMISIÓN EN VIVO -->
+          <section class="relative rounded-3xl overflow-hidden bg-royal-800 border border-royal-600/70 shadow-royal-card">
+            <!-- Imagen de fondo con superposición Azul Rey profundo -->
+            <div class="absolute inset-0">
+              <img src="${state.config.heroBannerUrl}" alt="Estudio ${state.config.stationName}" class="w-full h-full object-cover opacity-25" />
+              <div class="absolute inset-0 bg-gradient-to-br from-royal-950/95 via-royal-900/90 to-royal-800/85"></div>
+            </div>
+
+            <div class="relative z-10 p-6 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              
+              <!-- Columna Izquierda: Información de Programa, Canción y Controles -->
+              <div class="lg:col-span-7 space-y-5">
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-limeunit-500 text-black shadow-lime-glow">
+                    <span class="w-2 h-2 rounded-full bg-black animate-live-dot"></span>
+                    TRANSMISIÓN EN VIVO 24/7
+                  </span>
+                  <span class="px-3 py-1 rounded-full text-xs font-semibold bg-royal-950/80 text-white border border-royal-600">
+                    ${liveProg ? `${liveProg.day} • ${liveProg.startTime} - ${liveProg.endTime}` : "Señal Continua"}
+                  </span>
+                </div>
+
+                <div>
+                  <p class="text-limeunit-400 font-bold text-xs sm:text-sm uppercase tracking-widest mb-1">
+                    ${liveProg ? `AL AIRE AHORA • ${liveProg.category}` : "ESTACIÓN CRISTIANA DIGITAL"}
+                  </p>
+                  <h1 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl text-white leading-tight">
+                    ${liveProg ? liveProg.title : state.config.stationName}
+                  </h1>
+                  <p class="text-slate-200 text-sm sm:text-base mt-2 flex items-center gap-2">
+                    <i data-lucide="mic" class="w-4 h-4 text-limeunit-400 shrink-0"></i>
+                    <span>Conducción: <strong class="text-white">${liveProg ? liveProg.host : "Equipo RADIO UNIT"}</strong></span>
+                  </p>
+                </div>
+
+                <!-- Tarjeta de Canción / Contenido Actual -->
+                <div class="flex items-center gap-4 p-3.5 rounded-2xl bg-royal-950/80 border border-royal-600/60">
+                  <img src="${state.config.currentCoverUrl}" alt="Carátula actual" class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover border border-limeunit-500/40 shrink-0" />
+                  <div class="min-w-0 flex-1">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-limeunit-400">Sonando ahora</span>
+                    <h2 class="text-base sm:text-lg font-bold text-white truncate">${state.config.currentTrackTitle}</h2>
+                    <p class="text-xs sm:text-sm text-slate-300 truncate">${state.config.currentTrackArtist}</p>
+                  </div>
+                </div>
+
+                <!-- Visualizador de Bandas de Movimiento en Tiempo Real (Hero) -->
+                <div class="bg-royal-950/90 border border-royal-600/60 rounded-2xl p-3">
+                  <div class="flex items-center justify-between text-[11px] text-slate-300 mb-1.5 px-1">
+                    <span class="font-semibold flex items-center gap-1.5">
+                      <i data-lucide="activity" class="w-3.5 h-3.5 text-limeunit-400"></i>
+                      Espectro de Audio en Tiempo Real
+                    </span>
+                    <span class="text-limeunit-400 font-bold">${state.userPrefs.quality === "high" ? "HD 128 kbps" : "Eco 64 kbps"}</span>
+                  </div>
+                  <div class="h-14 sm:h-16 w-full">
+                    <canvas id="hero-visualizer-canvas" class="w-full h-full"></canvas>
+                  </div>
+                </div>
+
+                <!-- Botones Principales de Acción (Verde Limón Sólido con Texto Negro) -->
+                <div class="flex flex-wrap items-center gap-3 pt-1">
+                  <button onclick="togglePlay()" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-3 px-7 py-4 rounded-2xl bg-limeunit-500 hover:bg-limeunit-400 text-black font-extrabold text-sm sm:text-base shadow-lime-glow transition-all active:scale-95">
+                    <i id="hero-play-icon" data-lucide="${isPlaying ? 'pause' : 'play'}" class="w-5 h-5 fill-black"></i>
+                    <span id="hero-play-label">${isPlaying ? "PAUSAR SEÑAL EN VIVO" : "ESCUCHAR EN VIVO"}</span>
+                  </button>
+
+                  <button onclick="navigateTo('contacto')" class="inline-flex items-center justify-center gap-2 px-5 py-4 rounded-2xl bg-white hover:bg-slate-100 text-black font-extrabold text-sm transition-all active:scale-95">
+                    <i data-lucide="music" class="w-4 h-4"></i>
+                    <span>Pedir Canción</span>
+                  </button>
+
+                  <button onclick="shareStation()" aria-label="Compartir Emisora" class="p-4 rounded-2xl bg-royal-950/90 hover:bg-royal-700 text-white border border-royal-600 transition-colors">
+                    <i data-lucide="share-2" class="w-5 h-5 text-limeunit-400"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Columna Derecha: Tarjeta Identidad Visual & Redes Sociales Rápidas -->
+              <div class="lg:col-span-5 flex flex-col items-center justify-center">
+                <div class="w-full max-w-sm bg-royal-950/85 border border-royal-600/70 rounded-3xl p-6 text-center space-y-5 shadow-xl">
+                  <div class="w-24 h-24 mx-auto rounded-3xl bg-royal-850 border-2 border-limeunit-500 flex items-center justify-center shadow-lime-glow overflow-hidden">
+                    ${state.config.customLogoUrl ? `<img src="${state.config.customLogoUrl}" class="w-full h-full object-cover" />` : DEFAULT_LOGO_SVG.replace('w-8 h-8', 'w-16 h-16')}
+                  </div>
+                  <div>
+                    <h3 class="font-display font-extrabold text-2xl text-white">${state.config.stationName}</h3>
+                    <p class="text-xs text-slate-300 mt-1">${state.config.slogan}</p>
+                  </div>
+
+                  <!-- Accesos Directos a Redes Sociales -->
+                  <div class="pt-2 border-t border-royal-700/70">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3">Síguenos y Conecta</p>
+                    <div class="flex items-center justify-center gap-2.5 flex-wrap">
+                      <a href="${socials.facebook}" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-royal-800 hover:bg-limeunit-500 hover:text-black text-white text-xs font-bold transition-colors">Facebook</a>
+                      <a href="${socials.instagram}" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-royal-800 hover:bg-limeunit-500 hover:text-black text-white text-xs font-bold transition-colors">Instagram</a>
+                      <a href="${socials.tiktok}" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-royal-800 hover:bg-limeunit-500 hover:text-black text-white text-xs font-bold transition-colors">TikTok</a>
+                      <a href="${socials.youtube}" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-royal-800 hover:bg-limeunit-500 hover:text-black text-white text-xs font-bold transition-colors">YouTube</a>
+                    </div>
+                  </div>
+
+                  <!-- Accesos Rápidos a Mini-Sitios Internos -->
+                  <div class="pt-3 border-t border-royal-700/70 grid grid-cols-2 gap-2">
+                    <button onclick="navigateTo('montededios')" class="py-2.5 px-3 rounded-xl bg-royal-850 hover:bg-limeunit-500 hover:text-black border border-royal-600 text-white text-xs font-extrabold transition-colors">
+                      Monte de Dios
+                    </button>
+                    <button onclick="navigateTo('plang13')" class="py-2.5 px-3 rounded-xl bg-royal-850 hover:bg-limeunit-500 hover:text-black border border-royal-600 text-white text-xs font-extrabold transition-colors">
+                      Plan G13
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- SECCIÓN PROGRAMAS DESTACADOS -->
+          <section class="space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="font-display font-extrabold text-xl sm:text-2xl text-white">Programas Destacados</h2>
+                <p class="text-xs sm:text-sm text-slate-300">Contenido cristiano que edifica tu día</p>
+              </div>
+              <button onclick="navigateTo('programacion')" class="px-4 py-2 rounded-xl bg-limeunit-500 hover:bg-limeunit-400 text-black font-bold text-xs sm:text-sm transition-colors">
+                Ver Agenda
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              ${featuredProgs.map(prog => {
+                const isFav = state.favorites.includes(prog.id);
+                return `
+                  <article class="bg-royal-800 border border-royal-600/60 rounded-2xl overflow-hidden flex flex-col hover:border-limeunit-500/70 transition-all group">
+                    <div class="relative h-40 overflow-hidden">
+                      <img src="${prog.image}" alt="${prog.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                      <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-black/80 text-limeunit-400 border border-limeunit-500/30">
+                        ${prog.day} • ${prog.startTime}
+                      </span>
+                      <button onclick="toggleFavoriteProgram('${prog.id}')" aria-label="Guardar favorito" class="absolute top-3 right-3 p-2 rounded-xl bg-black/75 text-white hover:text-limeunit-400">
+                        <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-limeunit-500 text-limeunit-500' : ''}"></i>
+                      </button>
+                    </div>
+                    <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+                      <div>
+                        <span class="text-[11px] font-bold uppercase text-limeunit-400">${prog.category}</span>
+                        <h3 class="font-display font-bold text-base text-white mt-0.5">${prog.title}</h3>
+                        <p class="text-xs text-slate-300 mt-1">Con ${prog.host}</p>
+                      </div>
+                      <p class="text-xs text-slate-300 line-clamp-2">${prog.description}</p>
+                    </div>
+                  </article>
+                `;
+              }).join("")}
+            </div>
+          </section>
+
+          <!-- SECCIÓN ÚLTIMAS NOTICIAS Y EVENTOS -->
+          <section class="space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="font-display font-extrabold text-xl sm:text-2xl text-white">Noticias y Novedades</h2>
+                <p class="text-xs sm:text-sm text-slate-300">Eventos, lanzamientos musicales y anuncios de la emisora</p>
+              </div>
+              <button onclick="navigateTo('noticias')" class="px-4 py-2 rounded-xl bg-royal-800 hover:bg-royal-700 text-white border border-royal-600 font-bold text-xs sm:text-sm transition-colors">
+                Ver Todas
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+              ${latestNews.map(item => `
+                <article onclick="openNewsDetail('${item.id}')" class="cursor-pointer bg-royal-800 border border-royal-600/60 rounded-2xl overflow-hidden hover:border-limeunit-500/70 transition-all flex flex-col">
+                  <img src="${item.image}" alt="${item.title}" class="h-44 w-full object-cover" />
+                  <div class="p-5 flex-1 flex flex-col justify-between space-y-3">
+                    <div>
+                      <div class="flex items-center justify-between text-xs mb-2">
+                        <span class="px-2.5 py-0.5 rounded-md bg-limeunit-500 text-black font-extrabold">${item.category}</span>
+                        <span class="text-slate-400">${item.date}</span>
+                      </div>
+                      <h3 class="font-display font-bold text-lg text-white leading-snug">${item.title}</h3>
+                      <p class="text-xs text-slate-300 mt-2 line-clamp-2">${item.summary}</p>
+                    </div>
+                    <span class="inline-flex items-center gap-1 text-xs font-bold text-limeunit-400">
+                      Leer artículo completo <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                    </span>
+                  </div>
+                </article>
+              `).join("")}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // ============================================================================
+    // VISTA 2: PROGRAMACIÓN SEMANAL INTERACTIVA
+    // ============================================================================
+    function renderProgramacionView() {
+      const days = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+      const liveProg = getCurrentLiveProgram();
+      const filteredPrograms = state.programs.filter(p => p.day === selectedScheduleDay);
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-white">Programación Semanal</h1>
+              <p class="text-sm text-slate-300">Consulta horarios, conductores y activa recordatorios de tus programas favoritos.</p>
+            </div>
+            ${liveProg ? `
+              <div class="px-4 py-2.5 rounded-2xl bg-royal-800 border border-limeunit-500/50 flex items-center gap-3">
+                <span class="w-2.5 h-2.5 rounded-full bg-limeunit-500 animate-live-dot"></span>
+                <div class="text-xs">
+                  <span class="text-limeunit-400 font-bold uppercase block">Al Aire Ahora</span>
+                  <span class="text-white font-semibold">${liveProg.title} (${liveProg.startTime})</span>
+                </div>
+              </div>
+            ` : ""}
+          </div>
+
+          <!-- Selector de Días de la Semana -->
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            ${days.map(day => {
+              const active = day === selectedScheduleDay;
+              return `
+                <button onclick="selectedScheduleDay='${day}'; renderCurrentView();"
+                  class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap transition-all ${
+                    active
+                      ? "bg-limeunit-500 text-black shadow-lime-glow"
+                      : "bg-royal-800 text-white hover:bg-royal-700 border border-royal-600/60"
+                  }">
+                  ${day}
+                </button>
+              `;
+            }).join("")}
+          </div>
+
+          <!-- Listado de Programas del Día Seleccionado -->
+          ${filteredPrograms.length === 0 ? `
+            <div class="bg-royal-800 border border-royal-600/60 rounded-3xl p-10 text-center space-y-3">
+              <i data-lucide="radio" class="w-12 h-12 text-limeunit-400 mx-auto"></i>
+              <h3 class="font-display font-bold text-xl text-white">Programación Musical Continua 24/7</h3>
+              <p class="text-sm text-slate-300 max-w-md mx-auto">Durante el día ${selectedScheduleDay} disfruta de nuestra selección especial de alabanza, adoración y mensajes breves de esperanza.</p>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              ${filteredPrograms.map(prog => {
+                const isFav = state.favorites.includes(prog.id);
+                const isCurrentlyLive = liveProg && liveProg.id === prog.id;
+                return `
+                  <div class="bg-royal-800 border ${isCurrentlyLive ? 'border-limeunit-500 shadow-lime-glow' : 'border-royal-600/60'} rounded-3xl overflow-hidden flex flex-col sm:flex-row">
+                    <img src="${prog.image}" alt="${prog.title}" class="w-full sm:w-44 h-44 sm:h-auto object-cover shrink-0" />
+                    <div class="p-5 flex-1 flex flex-col justify-between space-y-3">
+                      <div>
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                          <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-royal-950 text-limeunit-400 border border-limeunit-500/30">
+                            ${prog.startTime} - ${prog.endTime}
+                          </span>
+                          ${isCurrentlyLive ? `<span class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-limeunit-500 text-black uppercase">EN VIVO</span>` : `<span class="text-xs text-slate-400">${prog.category}</span>`}
+                        </div>
+                        <h3 class="font-display font-extrabold text-lg text-white mt-2">${prog.title}</h3>
+                        <p class="text-xs text-limeunit-400 font-semibold mt-0.5">Con ${prog.host}</p>
+                        <p class="text-xs text-slate-300 mt-2">${prog.description}</p>
+                      </div>
+                      <div class="pt-2 flex items-center justify-between gap-2 border-t border-royal-700/60">
+                        <button onclick="setProgramReminder('${prog.title}', '${prog.day}', '${prog.startTime}')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-limeunit-500 hover:bg-limeunit-400 text-black font-bold text-xs transition-colors">
+                          <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i> Recordarme
+                        </button>
+                        <button onclick="toggleFavoriteProgram('${prog.id}')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-royal-900 hover:bg-royal-700 text-white text-xs font-semibold border border-royal-600">
+                          <i data-lucide="heart" class="w-3.5 h-3.5 ${isFav ? 'fill-limeunit-500 text-limeunit-500' : ''}"></i>
+                          ${isFav ? "Favorito" : "Guardar"}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // ============================================================================
+    // VISTA 3: LOCUTORES Y PRESENTADORES
+    // ============================================================================
+    function renderLocutoresView() {
+      return `
+        <div class="space-y-6">
+          <div>
+            <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-white">Nuestros Locutores</h1>
+            <p class="text-sm text-slate-300">Conoce a las voces que te acompañan cada día en ${state.config.stationName}.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            ${state.hosts.map(host => `
+              <article class="bg-royal-800 border border-royal-600/60 rounded-3xl overflow-hidden flex flex-col hover:border-limeunit-500/70 transition-all">
+                <div class="relative h-64 overflow-hidden bg-royal-950">
+                  <img src="${host.photo}" alt="${host.name}" class="w-full h-full object-cover" />
+                  <div class="absolute inset-0 bg-gradient-to-t from-royal-900 via-transparent to-transparent"></div>
+                  <div class="absolute bottom-4 left-4 right-4">
+                    <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-limeunit-500 text-black">
+                      ${host.program}
+                    </span>
+                    <h2 class="font-display font-extrabold text-xl text-white mt-1.5">${host.name}</h2>
+                    <p class="text-xs text-slate-200">${host.role}</p>
+                  </div>
+                </div>
+                <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+                  <div class="space-y-3">
+                    <div class="flex items-center gap-2 text-xs text-limeunit-400 font-semibold">
+                      <i data-lucide="clock" class="w-4 h-4"></i>
+                      <span>${host.schedule}</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${host.bio}</p>
+                    ${host.quote ? `
+                      <blockquote class="p-3 rounded-xl bg-royal-900/90 border-l-4 border-limeunit-500 text-xs italic text-slate-200">
+                        "${host.quote}"
+                      </blockquote>
+                    ` : ""}
+                  </div>
+
+                  <div class="pt-3 border-t border-royal-700/70 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                      ${host.instagram ? `<a href="${host.instagram}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-royal-900 hover:bg-limeunit-500 hover:text-black text-white text-xs font-bold transition-colors">Instagram</a>` : ""}
+                      ${host.facebook ? `<a href="${host.facebook}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-royal-900 hover:bg-limeunit-500 hover:text-black text-white text-xs font-bold transition-colors">Facebook</a>` : ""}
+                    </div>
+                    <button onclick="navigateTo('contacto')" class="text-xs font-bold text-limeunit-400 hover:underline">
+                      Enviar saludo →
+                    </button>
+                  </div>
+                </div>
+              </article>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    // ============================================================================
+    // VISTA 4: NOTICIAS, EVENTOS Y NOVEDADES MUSICALES
+    // ============================================================================
+    function renderNoticiasView() {
+      const categories = ["Todas", "Novedades", "Eventos", "Música", "Entrevistas"];
+      const list = selectedNewsCategory === "Todas"
+        ? state.news
+        : state.news.filter(n => n.category === selectedNewsCategory);
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-white">Noticias y Novedades</h1>
+              <p class="text-sm text-slate-300">Mantente informado de eventos cristianos, entrevistas y nuevos lanzamientos.</p>
+            </div>
+          </div>
+
+          <!-- Filtros de Categoría -->
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            ${categories.map(cat => `
+              <button onclick="selectedNewsCategory='${cat}'; renderCurrentView();"
+                class="px-4 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all ${
+                  selectedNewsCategory === cat
+                    ? "bg-limeunit-500 text-black shadow-lime-glow"
+                    : "bg-royal-800 text-white hover:bg-royal-700 border border-royal-600/60"
+                }">
+                ${cat}
+              </button>
+            `).join("")}
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            ${list.map(item => `
+              <article class="bg-royal-800 border border-royal-600/60 rounded-3xl overflow-hidden flex flex-col hover:border-limeunit-500/70 transition-all">
+                <img src="${item.image}" alt="${item.title}" class="h-48 w-full object-cover" />
+                <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+                  <div>
+                    <div class="flex items-center justify-between text-xs mb-2">
+                      <span class="px-2.5 py-0.5 rounded-md bg-limeunit-500 text-black font-extrabold">${item.category}</span>
+                      <span class="text-slate-400">${item.date}</span>
+                    </div>
+                    <h2 class="font-display font-extrabold text-lg text-white">${item.title}</h2>
+                    <p class="text-xs sm:text-sm text-slate-300 mt-2">${item.summary}</p>
+                  </div>
+                  <div class="pt-3 border-t border-royal-700/70 flex items-center justify-between">
+                    <button onclick="openNewsDetail('${item.id}')" class="px-4 py-2 rounded-xl bg-limeunit-500 hover:bg-limeunit-400 text-black font-extrabold text-xs transition-colors">
+                      Leer más
+                    </button>
+                    <button onclick="shareText('${item.title} - ${state.config.stationName}')" class="p-2 rounded-xl bg-royal-900 hover:bg-royal-700 text-white border border-royal-600">
+                      <i data-lucide="share-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+              </article>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function openNewsDetail(newsId) {
+      const article = state.news.find(n => n.id === newsId);
+      if (!article) return;
+      openModal(`
+        <div class="space-y-5">
+          <img src="${article.image}" alt="${article.title}" class="w-full h-56 sm:h-64 object-cover rounded-2xl border border-royal-600" />
+          <div class="flex items-center gap-3 text-xs">
+            <span class="px-3 py-1 rounded-lg bg-limeunit-500 text-black font-extrabold">${article.category}</span>
+            <span class="text-slate-300">${article.date}</span>
+          </div>
+          <h2 class="font-display font-extrabold text-2xl text-white">${article.title}</h2>
+          <p class="text-sm text-slate-200 leading-relaxed whitespace-pre-line">${article.content}</p>
+          <div class="pt-4 border-t border-royal-700 flex justify-end">
+            <button onclick="shareText('${article.title}')" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-limeunit-500 text-black font-extrabold text-xs">
+              <i data-lucide="share-2" class="w-4 h-4"></i> Compartir Noticia
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    // ============================================================================
+    // VISTA 5: INTERACCIÓN CON LOS OYENTES (PEDIDOS, SALUDOS, ENCUESTA, MURO)
+    // ============================================================================
+    /* [EDITAR AQUI: GOOGLE APPS SCRIPT PARA TU HOJA DE CÁLCULO]
+       Crea una Google Sheet con tres pestañas (o el script las creará automáticamente):
+       1) "SolicitudesCancion"
+       2) "MensajesCabina"
+       3) "RespuestasCabina"
+       Luego ve a Extensiones -> Apps Script, pega este código y publica como Web App
+       ("Ejecutar como: Yo" y "Quién tiene acceso: Cualquier persona").
+
+       --- COPIAR DENTRO DE GOOGLE APPS SCRIPT ---
+       function doPost(e) {
+         try {
+           const ss = SpreadsheetApp.getActiveSpreadsheet();
+           const data = JSON.parse(e.postData.contents);
+           const action = data.action || "mensaje";
+
+           if (action === "solicitud_cancion") {
+             const sheet = ss.getSheetByName("SolicitudesCancion") || ss.insertSheet("SolicitudesCancion");
+             if (sheet.getLastRow() === 0) {
+               sheet.appendRow(["ID", "Fecha", "Oyente", "Cancion_Artista", "Dedicatoria", "Estado"]);
+             }
+             sheet.appendRow([
+               data.id || Utilities.getUuid(),
+               data.timestamp || new Date().toISOString(),
+               data.name || "",
+               data.song || "",
+               data.text || "",
+               "Pendiente"
+             ]);
+           } else {
+             const sheet = ss.getSheetByName("MensajesCabina") || ss.insertSheet("MensajesCabina");
+             if (sheet.getLastRow() === 0) {
+               sheet.appendRow(["ID", "Fecha", "Tipo", "Oyente", "Ubicacion_Detalle", "Mensaje", "Respuesta_Cabina", "Aprobado_Muro"]);
+             }
+             sheet.appendRow([
+               data.id || "",
+               data.timestamp || new Date().toISOString(),
+               data.type || "Cabina",
+               data.name || "",
+               data.song || "",
+               data.text || "",
+               "",
+               "SI"
+             ]);
+           }
+
+           return ContentService
+             .createTextOutput(JSON.stringify({ ok: true, id: data.id }))
+             .setMimeType(ContentService.MimeType.JSON);
+         } catch (err) {
+           return ContentService
+             .createTextOutput(JSON.stringify({ ok: false, error: err.message }))
+             .setMimeType(ContentService.MimeType.JSON);
+         }
+       }
+
+       function doGet(e) {
+         try {
+           const ss = SpreadsheetApp.getActiveSpreadsheet();
+           const sheet = ss.getSheetByName("MensajesCabina");
+           const items = [];
+           if (sheet && sheet.getLastRow() > 1) {
+             const rows = sheet.getDataRange().getValues();
+             for (let i = 1; i < rows.length; i++) {
+               items.push({
+                 id: String(rows[i][0] || ""),
+                 timestamp: String(rows[i][1] || ""),
+                 type: String(rows[i][2] || "Cabina"),
+                 name: String(rows[i][3] || "Oyente"),
+                 song: String(rows[i][4] || ""),
+                 text: String(rows[i][5] || ""),
+                 reply: String(rows[i][6] || ""),
+                 approved: String(rows[i][7] || "SI").toUpperCase() !== "NO"
+               });
+             }
+           }
+           return ContentService
+             .createTextOutput(JSON.stringify({ ok: true, messages: items.reverse() }))
+             .setMimeType(ContentService.MimeType.JSON);
+         } catch (err) {
+           return ContentService
+             .createTextOutput(JSON.stringify({ ok: false, error: err.message }))
+             .setMimeType(ContentService.MimeType.JSON);
+         }
+       }
+       --- FIN DEL SCRIPT DE GOOGLE APPS SCRIPT ---
+    */
+
+    const GOOGLE_APPS_SCRIPT_TEMPLATE = `function doPost(e) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const data = JSON.parse(e.postData.contents);
+    const action = data.action || "mensaje";
+
+    if (action === "solicitud_cancion") {
+      const sheet = ss.getSheetByName("SolicitudesCancion") || ss.insertSheet("SolicitudesCancion");
+      if (sheet.getLastRow() === 0) {
+        sheet.appendRow(["ID", "Fecha", "Oyente", "Cancion_Artista", "Dedicatoria", "Estado"]);
+      }
+      sheet.appendRow([
+        data.id || Utilities.getUuid(),
+        data.timestamp || new Date().toISOString(),
+        data.name || "",
+        data.song || "",
+        data.text || "",
+        "Pendiente"
+      ]);
+    } else {
+      const sheet = ss.getSheetByName("MensajesCabina") || ss.insertSheet("MensajesCabina");
+      if (sheet.getLastRow() === 0) {
+        sheet.appendRow(["ID", "Fecha", "Tipo", "Oyente", "Ubicacion_Detalle", "Mensaje", "Respuesta_Cabina", "Aprobado_Muro"]);
+      }
+      sheet.appendRow([
+        data.id || "",
+        data.timestamp || new Date().toISOString(),
+        data.type || "Cabina",
+        data.name || "",
+        data.song || "",
+        data.text || "",
+        "",
+        "SI"
+      ]);
+    }
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, id: data.id }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: err.message }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doGet(e) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName("MensajesCabina");
+    const items = [];
+    if (sheet && sheet.getLastRow() > 1) {
+      const rows = sheet.getDataRange().getValues();
+      for (let i = 1; i < rows.length; i++) {
+        items.push({
+          id: String(rows[i][0] || ""),
+          timestamp: String(rows[i][1] || ""),
+          type: String(rows[i][2] || "Cabina"),
+          name: String(rows[i][3] || "Oyente"),
+          song: String(rows[i][4] || ""),
+          text: String(rows[i][5] || ""),
+          reply: String(rows[i][6] || ""),
+          approved: String(rows[i][7] || "SI").toUpperCase() !== "NO"
+        });
+      }
+    }
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, messages: items.reverse() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: err.message }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
+
+    function getGoogleSheetsWebhookUrl() {
+      return (state.config.googleSheetsWebhookUrl || "").trim();
+    }
+
+    async function sendPayloadToGoogleSheets(payload) {
+      const webhookUrl = getGoogleSheetsWebhookUrl();
+      if (!webhookUrl) {
+        return { synced: false, reason: "no_url" };
+      }
+
+      try {
+        // text/plain evita preflight CORS estricto de Apps Script mientras envía JSON válido en e.postData.contents
+        await fetch(webhookUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        return { synced: true };
+      } catch (err) {
+        console.error("Error enviando a Google Sheets:", err);
+        return { synced: false, reason: "network_error" };
+      }
+    }
+
+    async function syncRepliesFromGoogleSheets(silent = false) {
+      const webhookUrl = getGoogleSheetsWebhookUrl();
+      if (!webhookUrl) {
+        if (!silent) {
+          showToast("Configura primero la URL de tu Web App de Google Sheets en Admin o en la guía.", "warning");
+        }
+        return;
+      }
+
+      try {
+        const sep = webhookUrl.includes("?") ? "&" : "?";
+        const res = await fetch(`${webhookUrl}${sep}action=sync&_t=${Date.now()}`);
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.messages)) {
+          const remoteMap = new Map();
+          data.messages.forEach(item => {
+            if (item.id) remoteMap.set(item.id, item);
+          });
+
+          // Actualizar mensajes existentes con respuestas/estados de Google Sheets e incorporar nuevos
+          const merged = [];
+          const seenIds = new Set();
+
+          state.messages.forEach(localMsg => {
+            if (localMsg.id && remoteMap.has(localMsg.id)) {
+              const rem = remoteMap.get(localMsg.id);
+              seenIds.add(localMsg.id);
+              merged.push({
+                ...localMsg,
+                reply: rem.reply || localMsg.reply || "",
+                approved: rem.approved !== undefined ? rem.approved : localMsg.approved,
+                syncStatus: "sheets"
+              });
+            } else {
+              merged.push(localMsg);
+            }
+          });
+
+          data.messages.forEach(rem => {
+            if (rem.id && !seenIds.has(rem.id)) {
+              merged.push({
+                id: rem.id,
+                type: rem.type || "Cabina",
+                name: rem.name || "Oyente",
+                song: rem.song || "",
+                text: rem.text || "",
+                reply: rem.reply || "",
+                approved: rem.approved !== false,
+                syncStatus: "sheets",
+                date: rem.timestamp ? new Date(rem.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Google Sheet"
+              });
+            }
+          });
+
+          state.messages = merged;
+          saveAppState();
+          if (currentRoute === "contacto" || currentRoute === "admin") {
+            renderCurrentView();
+          }
+          if (!silent) {
+            showToast("Muro sincronizado con Google Sheets y respuestas de cabina actualizadas.", "success");
+          }
+        }
+      } catch (err) {
+        console.warn("Sincronización con Google Sheets no disponible:", err);
+        if (!silent) {
+          showToast("No se pudo leer desde Google Sheets. Verifica que el Web App esté publicado para 'Cualquier persona'.", "error");
+        }
+      }
+    }
+
+    function openGoogleSheetsGuideModal() {
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="p-3 rounded-2xl bg-limeunit-500 text-black">
+              <i data-lucide="sheet" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h2 class="font-display font-extrabold text-xl text-white">Conectar Solicitudes y Cabina a Google Sheets</h2>
+              <p class="text-xs text-slate-300">Recibe canciones, mensajes en el muro y responde desde tu hoja de cálculo</p>
+            </div>
+          </div>
+
+          <div class="space-y-2 text-xs text-slate-200">
+            <p><strong>1.</strong> Crea una hoja en Google Sheets y abre <strong>Extensiones → Apps Script</strong>.</p>
+            <p><strong>2.</strong> Borra el contenido inicial, pega el código de abajo y haz clic en <strong>Implementar → Nueva implementación → Aplicación web</strong>.</p>
+            <p><strong>3.</strong> Configura <em>Ejecutar como: Yo</em> y <em>Quién tiene acceso: Cualquier persona</em>. Copia la URL <code>/exec</code> y pégala en <code>googleSheetsWebhookUrl</code> o en <strong>Panel Admin → Señal & Marca</strong>.</p>
+            <p><strong>4.</strong> En la pestaña <code>MensajesCabina</code>, escribe tu respuesta en la columna <strong>Respuesta_Cabina</strong> y pulsa <strong>Sincronizar Google Sheet</strong> en la app para que el oyente la vea en el muro.</p>
+          </div>
+
+          <div class="relative">
+            <button onclick="copyAppsScriptCode()" class="absolute top-3 right-3 px-3 py-1.5 rounded-lg bg-limeunit-500 text-black font-extrabold text-xs">
+              Copiar Script
+            </button>
+            <pre class="p-4 pt-11 rounded-2xl bg-royal-950 border border-royal-600 text-[11px] text-limeunit-400 overflow-x-auto max-h-64"><code>${GOOGLE_APPS_SCRIPT_TEMPLATE}</code></pre>
+          </div>
+        </div>
+      `);
+    }
+
+    function copyAppsScriptCode() {
+      const temp = document.createElement("textarea");
+      temp.value = GOOGLE_APPS_SCRIPT_TEMPLATE;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand("copy");
+      temp.remove();
+      showToast("Código de Google Apps Script copiado al portapapeles.", "success");
+    }
+
+    function renderContactoView() {
+      const approvedMessages = state.messages.filter(m => m.approved);
+      const totalVotes = state.poll.options.reduce((acc, opt) => acc + opt.votes, 0) || 1;
+      const cleanPhone = (state.config.whatsappNumber || "").replace(/\D/g, "");
+      const hasWebhook = Boolean(getGoogleSheetsWebhookUrl());
+
+      return `
+        <div class="space-y-8">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-royal-800 border border-royal-600/70 rounded-3xl p-6">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-limeunit-400">Cabina Interactiva</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${hasWebhook ? 'bg-limeunit-500 text-black' : 'bg-royal-950 text-slate-300 border border-royal-600'}">
+                  ${hasWebhook ? "Google Sheets Conectado ✓" : "Modo Local • Listo para Google Sheet"}
+                </span>
+              </div>
+              <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-white mt-1">Conecta con ${state.config.stationName}</h1>
+              <p class="text-sm text-slate-300 mt-1">Pide tu canción cristiana favorita, envía saludos o déjanos tu petición de oración.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button onclick="openGoogleSheetsGuideModal()" class="inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl bg-royal-950 hover:bg-royal-700 text-white border border-limeunit-500/50 font-bold text-xs sm:text-sm transition-colors">
+                <i data-lucide="sheet" class="w-4 h-4 text-limeunit-400"></i>
+                <span>Script Google Sheet</span>
+              </button>
+              <a href="https://wa.me/${cleanPhone}?text=${encodeURIComponent(state.config.whatsappMessage)}" target="_blank" rel="noopener"
+                 class="inline-flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-2xl bg-limeunit-500 hover:bg-limeunit-400 text-black font-extrabold text-sm shadow-lime-glow transition-transform active:scale-95">
+                <i data-lucide="message-circle" class="w-5 h-5 fill-black"></i>
+                <span>WhatsApp</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Formularios de Interacción en 2 Columnas -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            <!-- Formulario 1: Solicitud de Canciones -> Google Sheets -->
+            <form onsubmit="handleListenerSubmission(event, 'Canción')" class="bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-4">
+              <div class="flex items-center gap-3">
+                <div class="p-3 rounded-2xl bg-limeunit-500 text-black">
+                  <i data-lucide="music" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h2 class="font-display font-extrabold text-lg text-white">Solicitar una Canción</h2>
+                  <p class="text-xs text-slate-300">Envía tu pedido directamente a la hoja de Google Sheets de cabina</p>
+                </div>
+              </div>
+
+              <div class="space-y-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-200 mb-1">Tu Nombre *</label>
+                  <input name="listenerName" required placeholder="Ej. Mariana López" class="w-full px-4 py-3 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm focus:border-limeunit-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-200 mb-1">Canción y Artista *</label>
+                  <input name="songTitle" required placeholder="Ej. Dios Incomparable - Marco Barrientos" class="w-full px-4 py-3 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm focus:border-limeunit-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-200 mb-1">Dedicatoria o Saludo</label>
+                  <textarea name="messageText" rows="2" placeholder="¿Para quién dedicas esta alabanza?" class="w-full px-4 py-3 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm focus:border-limeunit-500 focus:outline-none"></textarea>
+                </div>
+              </div>
+
+              <button type="submit" class="w-full py-3.5 rounded-2xl bg-limeunit-500 hover:bg-limeunit-400 text-black font-extrabold text-sm shadow-lime-glow transition-all">
+                Enviar Solicitud a Google Sheet
+              </button>
+            </form>
+
+            <!-- Formulario 2: Mensaje a Cabina -> Google Sheets + Muro Inmediato + Respuestas -->
+            <form onsubmit="handleListenerSubmission(event, 'Mensaje Cabina')" class="bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-4">
+              <div class="flex items-center gap-3">
+                <div class="p-3 rounded-2xl bg-white text-black">
+                  <i data-lucide="send" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h2 class="font-display font-extrabold text-lg text-white">Mensaje a Cabina</h2>
+                  <p class="text-xs text-slate-300">Aparece al instante en el muro y recibe respuesta desde Google Sheets</p>
+                </div>
+              </div>
+
+              <div class="space-y-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-200 mb-1">Tu Nombre o Familia *</label>
+                  <input name="listenerName" required placeholder="Ej. Familia Ramírez" class="w-full px-4 py-3 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm focus:border-limeunit-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-200 mb-1">Ciudad / País</label>
+                  <input name="songTitle" placeholder="Ej. Monterrey, México" class="w-full px-4 py-3 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm focus:border-limeunit-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-200 mb-1">Tu Mensaje a Cabina *</label>
+                  <textarea name="messageText" required rows="2" placeholder="Escribe aquí tu saludo, comentario o petición..." class="w-full px-4 py-3 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm focus:border-limeunit-500 focus:outline-none"></textarea>
+                </div>
+              </div>
+
+              <button type="submit" class="w-full py-3.5 rounded-2xl bg-limeunit-500 hover:bg-limeunit-400 text-black font-extrabold text-sm shadow-lime-glow transition-all">
+                Publicar en Muro y Enviar a Cabina
+              </button>
+            </form>
+          </div>
+
+          <!-- Encuesta en Vivo + Muro de Mensajes a Cabina con Respuestas -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Encuesta -->
+            <div class="lg:col-span-5 bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-4">
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-limeunit-500 text-black uppercase">Encuesta Interactiva</span>
+              <h3 class="font-display font-extrabold text-lg text-white">${state.poll.question}</h3>
+              <div class="space-y-2.5">
+                ${state.poll.options.map(opt => {
+                  const pct = Math.round((opt.votes / totalVotes) * 100);
+                  const isVoted = state.poll.votedOptionId === opt.id;
+                  return `
+                    <button onclick="votePoll('${opt.id}')" class="w-full text-left p-3.5 rounded-2xl bg-royal-950 border ${isVoted ? 'border-limeunit-500' : 'border-royal-600/60'} hover:border-limeunit-500/70 transition-all relative overflow-hidden">
+                      <div class="absolute inset-y-0 left-0 bg-limeunit-500/20 transition-all duration-500" style="width: ${pct}%"></div>
+                      <div class="relative z-10 flex items-center justify-between text-xs sm:text-sm font-bold">
+                        <span class="text-white">${opt.label} ${isVoted ? "✓" : ""}</span>
+                        <span class="text-limeunit-400">${pct}%</span>
+                      </div>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+              <p class="text-xs text-slate-400">Total de participaciones: ${totalVotes} votos</p>
+            </div>
+
+            <!-- Muro de Mensajes a Cabina (Publicación inmediata + Respuesta desde Google Sheet / Admin) -->
+            <div class="lg:col-span-7 bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-display font-extrabold text-lg text-white">Muro de Mensajes en Vivo</h3>
+                  <p class="text-xs text-slate-300">Lo que escribes en Mensaje a Cabina se muestra aquí y refleja respuestas de cabina</p>
+                </div>
+                <button onclick="syncRepliesFromGoogleSheets(false)" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-royal-950 hover:bg-royal-700 text-limeunit-400 border border-limeunit-500/40 text-xs font-extrabold transition-colors">
+                  <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                  <span>Sincronizar Respuestas</span>
+                </button>
+              </div>
+              <div class="space-y-3 max-h-80 overflow-y-auto pr-1">
+                ${approvedMessages.map(m => `
+                  <div class="p-4 rounded-2xl bg-royal-950/90 border border-royal-600/50 space-y-2">
+                    <div class="flex items-center justify-between text-xs gap-2">
+                      <span class="font-extrabold text-white">${m.name}</span>
+                      <div class="flex items-center gap-1.5">
+                        ${m.syncStatus === "sheets" ? `<span class="px-2 py-0.5 rounded bg-limeunit-500/20 text-limeunit-400 font-bold text-[10px]">Sheet ✓</span>` : ""}
+                        <span class="px-2 py-0.5 rounded bg-royal-800 text-limeunit-400 font-bold text-[10px]">${m.type}</span>
+                      </div>
+                    </div>
+                    ${m.song ? `<p class="text-xs font-semibold text-limeunit-400">📍 ${m.song}</p>` : ""}
+                    <p class="text-xs sm:text-sm text-slate-200">${m.text}</p>
+                    ${m.reply ? `
+                      <div class="mt-2 p-3 rounded-xl bg-royal-850 border-l-4 border-limeunit-500 text-xs text-white">
+                        <span class="font-extrabold text-limeunit-400 block mb-0.5">Respuesta de Cabina (${state.config.stationName}):</span>
+                        <span>${m.reply}</span>
+                      </div>
+                    ` : `
+                      <p class="text-[11px] text-slate-400">Esperando respuesta de cabina...</p>
+                    `}
+                    <p class="text-[10px] text-slate-400">${m.date}</p>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function handleListenerSubmission(e, type) {
+      e.preventDefault();
+      const form = e.target;
+      const name = form.listenerName.value.trim();
+      const song = form.songTitle.value.trim();
+      const text = form.messageText.value.trim();
+      const recordId = "ru-" + Date.now();
+      const timestamp = new Date().toISOString();
+
+      const isSongRequest = type === "Canción";
+      const recordObj = {
+        id: recordId,
+        action: isSongRequest ? "solicitud_cancion" : "mensaje_cabina",
+        type,
+        name,
+        song,
+        text: text || (isSongRequest ? `Solicitud de canción: ${song}` : `Saludo de ${name}`),
+        reply: "",
+        // Los mensajes a cabina aparecen de inmediato en el muro del usuario; las solicitudes musicales van a cabina/sheet
+        approved: !isSongRequest,
+        syncStatus: "local",
+        date: "Ahora mismo",
+        timestamp
+      };
+
+      state.messages.unshift(recordObj);
+      saveAppState();
+      form.reset();
+
+      if (currentRoute === "contacto") {
+        renderCurrentView();
+      }
+
+      const sheetResult = await sendPayloadToGoogleSheets(recordObj);
+      if (sheetResult.synced) {
+        recordObj.syncStatus = "sheets";
+        saveAppState();
+        if (currentRoute === "contacto") renderCurrentView();
+        showToast(
+          isSongRequest
+            ? "¡Solicitud de canción enviada a tu Google Sheet y a cabina!"
+            : "¡Mensaje publicado en el muro y enviado a tu Google Sheet!",
+          "success"
+        );
+      } else {
+        showToast(
+          isSongRequest
+            ? "Solicitud registrada en cabina. Configura la URL de Google Sheets para enviarla también a tu hoja."
+            : "¡Mensaje publicado en el muro! Conecta tu URL de Google Sheets para recibirlo y responderlo desde allí.",
+          "info"
+        );
+      }
+    }
+
+    function votePoll(optionId) {
+      if (state.poll.votedOptionId === optionId) return;
+      if (state.poll.votedOptionId) {
+        const prev = state.poll.options.find(o => o.id === state.poll.votedOptionId);
+        if (prev && prev.votes > 0) prev.votes -= 1;
+      }
+      const chosen = state.poll.options.find(o => o.id === optionId);
+      if (chosen) {
+        chosen.votes += 1;
+        state.poll.votedOptionId = optionId;
+        saveAppState();
+        renderCurrentView();
+        showToast("¡Gracias por votar en la encuesta de RADIO UNIT!", "success");
+      }
+    }
+
+    // ============================================================================
+    // VISTA 5B: MINI-SITIO INTERNO IGLESIA MONTE DE DIOS
+    // ============================================================================
+    function renderMonteDeDiosView() {
+      /* [EDITAR AQUI: Puedes ajustar la estructura o estilos de Monte de Dios aquí,
+         o modificar los datos en DEFAULT_MONTE_DE_DIOS al inicio del script.] */
+      const m = state.monteDeDios;
+      const cleanChurchWa = (m.whatsappChurch || state.config.whatsappNumber || "").replace(/\D/g, "");
+
+      return `
+        <div class="space-y-8">
+          <!-- Hero Mini-Sitio Monte de Dios -->
+          <section class="relative rounded-3xl overflow-hidden bg-royal-800 border border-royal-600/70 shadow-royal-card">
+            <div class="absolute inset-0">
+              <img src="${m.heroImage}" alt="${m.churchName}" class="w-full h-full object-cover opacity-30" />
+              <div class="absolute inset-0 bg-gradient-to-r from-royal-950 via-royal-900/90 to-royal-800/80"></div>
+            </div>
+            <div class="relative z-10 p-6 sm:p-10 space-y-5 max-w-4xl">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-limeunit-500 text-black uppercase">Iglesia Local • Mini-Sitio</span>
+                <span class="px-3 py-1 rounded-full text-xs font-semibold bg-royal-950/90 text-white border border-royal-600">${m.pastors}</span>
+              </div>
+              <h1 class="font-display font-extrabold text-3xl sm:text-5xl text-white leading-tight">${m.churchName}</h1>
+              <p class="text-limeunit-400 font-bold text-sm sm:text-base">${m.tagline}</p>
+              <p class="text-sm sm:text-base text-slate-200 leading-relaxed">${m.welcomeMessage}</p>
+              <div class="flex flex-wrap items-center gap-3 pt-1">
+                <button onclick="togglePlay()" class="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-limeunit-500 hover:bg-limeunit-400 text-black font-extrabold text-xs sm:text-sm shadow-lime-glow">
+                  <i data-lucide="${isPlaying ? 'pause' : 'play'}" class="w-4 h-4 fill-black"></i>
+                  <span>${m.livestreamLabel}</span>
+                </button>
+                <a href="https://wa.me/${cleanChurchWa}?text=${encodeURIComponent('¡Hola! Quisiera información sobre ' + m.churchName)}" target="_blank" rel="noopener"
+                   class="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-white hover:bg-slate-100 text-black font-extrabold text-xs sm:text-sm">
+                  <i data-lucide="message-circle" class="w-4 h-4"></i>
+                  <span>Contactar Iglesia</span>
+                </a>
+                <a href="${m.mapsUrl}" target="_blank" rel="noopener"
+                   class="inline-flex items-center gap-2 px-4 py-3.5 rounded-2xl bg-royal-950 hover:bg-royal-700 text-white border border-royal-600 font-bold text-xs sm:text-sm">
+                  <i data-lucide="map-pin" class="w-4 h-4 text-limeunit-400"></i>
+                  <span>Cómo llegar</span>
+                </a>
+              </div>
+            </div>
+          </section>
+
+          <!-- Horarios de Cultos y Reuniones -->
+          <section class="space-y-4">
+            <div>
+              <h2 class="font-display font-extrabold text-xl sm:text-2xl text-white">Horarios de Reuniones y Cultos</h2>
+              <p class="text-xs sm:text-sm text-slate-300">Te esperamos para adorar, orar y crecer juntos</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+              ${m.services.map(srv => `
+                <div class="bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-2 hover:border-limeunit-500/70 transition-all">
+                  <div class="flex items-center justify-between">
+                    <span class="px-3 py-1 rounded-lg text-xs font-extrabold bg-limeunit-500 text-black">${srv.day}</span>
+                    <span class="text-sm font-extrabold text-limeunit-400">${srv.time}</span>
+                  </div>
+                  <h3 class="font-display font-bold text-lg text-white pt-2">${srv.name}</h3>
+                  <p class="text-xs sm:text-sm text-slate-300">${srv.detail}</p>
+                </div>
+              `).join("")}
+            </div>
+          </section>
+
+          <!-- Ministerios y Ubicación -->
+          <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-8 bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-4">
+              <h2 class="font-display font-extrabold text-xl text-white">Ministerios de ${m.churchName}</h2>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                ${m.ministries.map(min => `
+                  <div class="p-4 rounded-2xl bg-royal-950 border border-royal-600/50 space-y-1.5">
+                    <h3 class="font-bold text-sm text-limeunit-400">${min.title}</h3>
+                    <p class="text-xs text-slate-200 leading-relaxed">${min.desc}</p>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+
+            <div class="lg:col-span-4 bg-royal-800 border border-royal-600/60 rounded-3xl p-6 flex flex-col justify-between space-y-4">
+              <div class="space-y-2">
+                <span class="text-xs font-extrabold uppercase text-limeunit-400">Ubicación y Casa</span>
+                <h3 class="font-display font-extrabold text-lg text-white">Visítanos</h3>
+                <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${m.address}</p>
+              </div>
+              <button onclick="navigateTo('contacto')" class="w-full py-3 rounded-2xl bg-limeunit-500 hover:bg-limeunit-400 text-black font-extrabold text-xs sm:text-sm">
+                Enviar Petición de Oración
+              </button>
+            </div>
+          </section>
+
+          <!-- Galería Visual -->
+          <section class="space-y-4">
+            <h2 class="font-display font-extrabold text-xl text-white">Momentos en la Casa</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              ${m.gallery.map(g => `
+                <div class="rounded-2xl overflow-hidden bg-royal-800 border border-royal-600/60">
+                  <img src="${g.img}" alt="${g.title}" class="w-full h-44 object-cover" />
+                  <p class="p-3 text-xs font-bold text-white">${g.title}</p>
+                </div>
+              `).join("")}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // ============================================================================
+    // VISTA 5C: MINI-SITIO INTERNO PLAN G13
+    // ============================================================================
+    function renderPlanG13View() {
+      /* [EDITAR AQUI: Puedes ajustar la estructura o estilos de Plan G13 aquí,
+         o modificar los datos en DEFAULT_PLAN_G13 al inicio del script.] */
+      const g = state.planG13;
+
+      return `
+        <div class="space-y-8">
+          <!-- Hero Mini-Sitio Plan G13 -->
+          <section class="relative rounded-3xl overflow-hidden bg-royal-800 border border-limeunit-500/50 shadow-royal-card">
+            <div class="absolute inset-0">
+              <img src="${g.heroImage}" alt="${g.programName}" class="w-full h-full object-cover opacity-25" />
+              <div class="absolute inset-0 bg-gradient-to-br from-royal-950 via-royal-900/90 to-royal-800/85"></div>
+            </div>
+            <div class="relative z-10 p-6 sm:p-10 space-y-5 max-w-4xl">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-limeunit-500 text-black uppercase">Plataforma & Proyecto • Plan G13</span>
+                <span class="px-3 py-1 rounded-full text-xs font-semibold bg-royal-950/90 text-white border border-royal-600">${g.coordinator}</span>
+              </div>
+              <h1 class="font-display font-extrabold text-3xl sm:text-5xl text-white leading-tight">${g.programName}</h1>
+              <p class="text-limeunit-400 font-bold text-sm sm:text-base">${g.subtitle}</p>
+              <p class="text-sm sm:text-base text-slate-200 leading-relaxed">${g.purpose}</p>
+              <div class="flex flex-wrap items-center gap-3 pt-1">
+                <a href="${g.contactLink}" target="_blank" rel="noopener"
+                   class="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-limeunit-500 hover:bg-limeunit-400 text-black font-extrabold text-xs sm:text-sm shadow-lime-glow">
+                  <i data-lucide="user-plus" class="w-4 h-4"></i>
+                  <span>Sumarme a Plan G13</span>
+                </a>
+                <button onclick="navigateTo('contacto')" class="px-5 py-3.5 rounded-2xl bg-white hover:bg-slate-100 text-black font-extrabold text-xs sm:text-sm">
+                  Escribir Mensaje Directo
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Pilares de Plan G13 -->
+          <section class="space-y-4">
+            <h2 class="font-display font-extrabold text-xl sm:text-2xl text-white">Ejes y Pilares de Acción</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+              ${g.pillars.map(pil => `
+                <div class="bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-2 hover:border-limeunit-500/70 transition-all">
+                  <span class="px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-royal-950 text-limeunit-400 border border-limeunit-500/30">${pil.code}</span>
+                  <h3 class="font-display font-bold text-lg text-white pt-1">${pil.title}</h3>
+                  <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${pil.desc}</p>
+                </div>
+              `).join("")}
+            </div>
+          </section>
+
+          <!-- Iniciativas Activas + Cómo Participar -->
+          <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-7 bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-4">
+              <h2 class="font-display font-extrabold text-xl text-white">Iniciativas y Proyectos</h2>
+              <div class="space-y-3">
+                ${g.initiatives.map(ini => `
+                  <div class="p-4 rounded-2xl bg-royal-950 border border-royal-600/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <h3 class="font-bold text-sm sm:text-base text-white">${ini.title}</h3>
+                      <p class="text-xs text-slate-300 mt-0.5">${ini.summary}</p>
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-[11px] font-extrabold bg-limeunit-500 text-black shrink-0 self-start sm:self-center">${ini.status}</span>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-4">
+              <h2 class="font-display font-extrabold text-xl text-white">¿Cómo Sumarte?</h2>
+              <ol class="space-y-3">
+                ${g.howToJoinSteps.map((step, idx) => `
+                  <li class="flex items-start gap-3 text-xs sm:text-sm text-slate-200">
+                    <span class="w-6 h-6 rounded-full bg-limeunit-500 text-black font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                    <span>${step}</span>
+                  </li>
+                `).join("")}
+              </ol>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // ============================================================================
+    // VISTA 6: SOBRE RADIO UNIT (NOSOTROS)
+    // ============================================================================
+    function renderNosotrosView() {
+      const about = state.config.about;
+      return `
+        <div class="space-y-6">
+          <div class="bg-royal-800 border border-royal-600/70 rounded-3xl p-6 sm:p-8 space-y-4">
+            <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-limeunit-500 text-black uppercase">Identidad Institucional</span>
+            <h1 class="font-display font-extrabold text-2xl sm:text-4xl text-white">Sobre ${state.config.stationName}</h1>
+            <p class="text-sm sm:text-base text-slate-200 leading-relaxed">${about.history}</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-2">
+              <h2 class="font-display font-extrabold text-xl text-limeunit-400">Nuestra Misión</h2>
+              <p class="text-sm text-slate-200 leading-relaxed">${about.mission}</p>
+            </div>
+            <div class="bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-2">
+              <h2 class="font-display font-extrabold text-xl text-limeunit-400">Nuestra Visión</h2>
+              <p class="text-sm text-slate-200 leading-relaxed">${about.vision}</p>
+            </div>
+          </div>
+
+          <div class="bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-4">
+            <h2 class="font-display font-extrabold text-xl text-white">Nuestros Valores</h2>
+            <div class="flex flex-wrap gap-2.5">
+              ${about.values.map(v => `
+                <span class="px-4 py-2 rounded-xl bg-royal-950 border border-limeunit-500/40 text-white font-bold text-xs sm:text-sm">
+                  ✦ ${v}
+                </span>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="bg-royal-800 border border-royal-600/60 rounded-3xl p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <span class="text-xs text-slate-400 block">Correo Oficial</span>
+              <strong class="text-sm text-white">${about.email}</strong>
+            </div>
+            <div>
+              <span class="text-xs text-slate-400 block">Teléfono Cabina</span>
+              <strong class="text-sm text-white">${about.phone}</strong>
+            </div>
+            <div>
+              <span class="text-xs text-slate-400 block">Ubicación</span>
+              <strong class="text-sm text-white">${about.location}</strong>
+            </div>
+            <div>
+              <span class="text-xs text-slate-400 block">Sitio Web</span>
+              <a href="${about.website}" target="_blank" rel="noopener" class="text-sm font-bold text-limeunit-400 hover:underline">${about.website}</a>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ============================================================================
+    // VISTA 7: CONFIGURACIÓN DEL USUARIO (AJUSTES)
+    // ============================================================================
+    function renderAjustesView() {
+      return `
+        <div class="max-w-3xl mx-auto space-y-6">
+          <div>
+            <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-white">Configuración de la Aplicación</h1>
+            <p class="text-sm text-slate-300">Personaliza la calidad de audio, notificaciones y preferencias de reproducción.</p>
+          </div>
+
+          <div class="bg-royal-800 border border-royal-600/60 rounded-3xl divide-y divide-royal-700/70">
+            <!-- Notificaciones Push -->
+            <div class="p-5 flex items-center justify-between gap-4">
+              <div>
+                <h3 class="font-bold text-white text-sm sm:text-base">Notificaciones Push</h3>
+                <p class="text-xs text-slate-300">Recibe avisos de programas en vivo, eventos especiales y estrenos.</p>
+              </div>
+              <button onclick="requestPushNotifications()" class="px-4 py-2.5 rounded-xl ${state.userPrefs.notificationsEnabled ? 'bg-limeunit-500 text-black' : 'bg-royal-950 text-white border border-royal-600'} font-extrabold text-xs">
+                ${state.userPrefs.notificationsEnabled ? "Activadas ✓" : "Activar"}
+              </button>
+            </div>
+
+            <!-- Calidad de Audio -->
+            <div class="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 class="font-bold text-white text-sm sm:text-base">Calidad de Transmisión</h3>
+                <p class="text-xs text-slate-300">Selecciona alta definición o modo ahorro de datos móviles.</p>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="setAudioQuality('high')" class="px-4 py-2 rounded-xl text-xs font-extrabold ${state.userPrefs.quality === 'high' ? 'bg-limeunit-500 text-black' : 'bg-royal-950 text-white border border-royal-600'}">
+                  HD 128 kbps
+                </button>
+                <button onclick="setAudioQuality('low')" class="px-4 py-2 rounded-xl text-xs font-extrabold ${state.userPrefs.quality === 'low' ? 'bg-limeunit-500 text-black' : 'bg-royal-950 text-white border border-royal-600'}">
+                  Ahorro 64 kbps
+                </button>
+              </div>
+            </div>
+
+            <!-- Reproducción Automática -->
+            <div class="p-5 flex items-center justify-between gap-4">
+              <div>
+                <h3 class="font-bold text-white text-sm sm:text-base">Reproducción Automática</h3>
+                <p class="text-xs text-slate-300">Intentar iniciar la señal en vivo automáticamente al abrir la app.</p>
+              </div>
+              <button onclick="toggleAutoPlayPref()" class="px-4 py-2 rounded-xl text-xs font-extrabold ${state.userPrefs.autoPlay ? 'bg-limeunit-500 text-black' : 'bg-royal-950 text-white border border-royal-600'}">
+                ${state.userPrefs.autoPlay ? "Activada" : "Desactivada"}
+              </button>
+            </div>
+
+            <!-- Privacidad y Términos -->
+            <div class="p-5 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex gap-3">
+                <button onclick="openLegalModal('privacidad')" class="text-xs font-bold text-limeunit-400 hover:underline">Política de Privacidad</button>
+                <button onclick="openLegalModal('terminos')" class="text-xs font-bold text-limeunit-400 hover:underline">Términos y Condiciones</button>
+              </div>
+              <span class="text-xs text-slate-400">Versión 2.4.0 • PWA Ready</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-3">
+            <button onclick="shareStation()" class="px-5 py-3 rounded-2xl bg-limeunit-500 hover:bg-limeunit-400 text-black font-extrabold text-xs sm:text-sm">
+              Compartir Aplicación
+            </button>
+            <button onclick="openSetupModal()" class="px-5 py-3 rounded-2xl bg-royal-800 hover:bg-royal-700 text-white border border-royal-600 font-bold text-xs sm:text-sm">
+              Instrucciones de Servidor y Streaming
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function setAudioQuality(q) {
+      state.userPrefs.quality = q;
+      saveAppState();
+      renderCurrentView();
+      showToast(`Calidad de audio cambiada a ${q === "high" ? "HD 128 kbps" : "Ahorro de datos 64 kbps"}.`, "info");
+      if (isPlaying) playStream();
+    }
+
+    function toggleAutoPlayPref() {
+      state.userPrefs.autoPlay = !state.userPrefs.autoPlay;
+      saveAppState();
+      renderCurrentView();
+    }
+
+    async function requestPushNotifications() {
+      if (!("Notification" in window)) {
+        state.userPrefs.notificationsEnabled = true;
+        saveAppState();
+        renderCurrentView();
+        showToast("Alertas en aplicación activadas.", "success");
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm === "granted") {
+        state.userPrefs.notificationsEnabled = true;
+        saveAppState();
+        renderCurrentView();
+        new Notification(state.config.stationName, {
+          body: "¡Notificaciones activadas! Te avisaremos cuando inicien nuestros programas especiales."
+        });
+        showToast("Notificaciones Push activadas correctamente.", "success");
+      } else {
+        showToast("Permiso de notificaciones bloqueado por el navegador.", "warning");
+      }
+    }
+
+    // ============================================================================
+    // PANEL DE ADMINISTRACIÓN PROTEGIDO (LOGIN + GESTIÓN TOTAL EN VIVO)
+    // ============================================================================
+    function openAdminAccess() {
+      if (isAdminAuthenticated) {
+        navigateTo("admin");
+        return;
+      }
+      openModal(`
+        <form onsubmit="handleAdminLogin(event)" class="space-y-5">
+          <div class="flex items-center gap-3">
+            <div class="p-3 rounded-2xl bg-limeunit-500 text-black">
+              <i data-lucide="lock" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h2 class="font-display font-extrabold text-xl text-white">Acceso Administrativo</h2>
+              <p class="text-xs text-slate-300">Área restringida para el equipo autorizado de ${state.config.stationName}</p>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-royal-950 border border-limeunit-500/40 text-xs text-slate-200">
+            <strong class="text-limeunit-400">Credenciales de Demostración:</strong><br/>
+            Usuario: <code class="text-white font-bold">admin</code> &nbsp;|&nbsp; Contraseña: <code class="text-white font-bold">radiounit2026</code>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-200 mb-1">Usuario</label>
+              <input id="admin-login-user" required placeholder="admin" class="w-full px-4 py-3 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm focus:border-limeunit-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-200 mb-1">Contraseña</label>
+              <input id="admin-login-pass" type="password" required placeholder="••••••••" class="w-full px-4 py-3 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm focus:border-limeunit-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-limeunit-500 hover:bg-limeunit-400 text-black font-extrabold text-sm shadow-lime-glow">
+            Iniciar Sesión Segura
+          </button>
+        </form>
+      `);
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const user = document.getElementById("admin-login-user").value.trim();
+      const pass = document.getElementById("admin-login-pass").value.trim();
+
+      if (user === state.config.adminUser && pass === state.config.adminPass) {
+        isAdminAuthenticated = true;
+        sessionStorage.setItem("RADIO_UNIT_ADMIN_AUTH", "true");
+        closeModal();
+        navigateTo("admin");
+        showToast("Bienvenido al Panel de Administración de RADIO UNIT.", "success");
+      } else {
+        showToast("Credenciales incorrectas. Verifica usuario y contraseña.", "error");
+      }
+    }
+
+    function logoutAdmin() {
+      isAdminAuthenticated = false;
+      sessionStorage.removeItem("RADIO_UNIT_ADMIN_AUTH");
+      navigateTo("inicio");
+      showToast("Sesión administrativa cerrada.", "info");
+    }
+
+    function renderAdminDashboardView() {
+      const pendingMsgs = state.messages.filter(m => !m.approved).length;
+      const tabs = [
+        { id: "general", label: "Señal & Marca" },
+        { id: "programas", label: "Programas" },
+        { id: "locutores", label: "Locutores" },
+        { id: "noticias", label: "Noticias" },
+        { id: "mensajes", label: `Oyentes (${pendingMsgs})` },
+        { id: "push", label: "Enviar Push" },
+        { id: "estadisticas", label: "Estadísticas" }
+      ];
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-royal-800 border border-limeunit-500/50 rounded-3xl p-5">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-md text-[10px] font-extrabold bg-limeunit-500 text-black uppercase">Rol: Super Administrador</span>
+                <span class="text-xs text-slate-300">Cambios aplicados en tiempo real</span>
+              </div>
+              <h1 class="font-display font-extrabold text-2xl text-white mt-1">Panel de Control • ${state.config.stationName}</h1>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="exportBackupJSON()" class="px-4 py-2.5 rounded-xl bg-royal-950 hover:bg-royal-700 text-white border border-royal-600 text-xs font-bold">
+                Respaldar JSON
+              </button>
+              <button onclick="logoutAdmin()" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold">
+                Cerrar Sesión
+              </button>
+            </div>
+          </div>
+
+          <!-- Pestañas del Panel Admin -->
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            ${tabs.map(t => `
+              <button onclick="adminActiveTab='${t.id}'; renderCurrentView();"
+                class="px-4 py-2.5 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all ${
+                  adminActiveTab === t.id
+                    ? "bg-limeunit-500 text-black shadow-lime-glow"
+                    : "bg-royal-800 text-white hover:bg-royal-700 border border-royal-600/60"
+                }">
+                ${t.label}
+              </button>
+            `).join("")}
+          </div>
+
+          <!-- Contenido Dinámico de la Pestaña Admin -->
+          <div>
+            ${renderAdminTabContent()}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminTabContent() {
+      if (adminActiveTab === "general") {
+        const c = state.config;
+        return `
+          <form onsubmit="saveAdminGeneralConfig(event)" class="bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-6">
+            <h2 class="font-display font-extrabold text-xl text-white">Configuración de Streaming, Identidad y Redes</h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-200 mb-1">Nombre de la Emisora</label>
+                <input name="stationName" value="${c.stationName}" required class="w-full px-4 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-200 mb-1">Eslogan Oficial</label>
+                <input name="slogan" value="${c.slogan}" class="w-full px-4 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-limeunit-400 mb-1">URL Streaming Principal (HTTP/HTTPS MP3/AAC)</label>
+                <input name="streamUrlHigh" value="${c.streamUrlHigh}" required class="w-full px-4 py-2.5 rounded-xl bg-royal-950 border border-limeunit-500/50 text-white text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-200 mb-1">URL Streaming Baja Calidad (Ahorro Datos)</label>
+                <input name="streamUrlLow" value="${c.streamUrlLow}" class="w-full px-4 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-200 mb-1">Título Canción / Emisión Actual</label>
+                <input name="currentTrackTitle" value="${c.currentTrackTitle}" class="w-full px-4 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-200 mb-1">Artista / Ministerio Actual</label>
+                <input name="currentTrackArtist" value="${c.currentTrackArtist}" class="w-full px-4 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-200 mb-1">URL Logotipo Personalizado (Vacío = Logo SVG Oficial)</label>
+                <input name="customLogoUrl" value="${c.customLogoUrl}" placeholder="https://..." class="w-full px-4 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-200 mb-1">WhatsApp Cabina (Código país + número)</label>
+                <input name="whatsappNumber" value="${c.whatsappNumber}" class="w-full px-4 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-bold text-limeunit-400 mb-1">URL Google Apps Script Web App (Solicitar Canción & Mensajes Cabina)</label>
+                <input name="googleSheetsWebhookUrl" value="${c.googleSheetsWebhookUrl || ""}" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-4 py-2.5 rounded-xl bg-royal-950 border border-limeunit-500/50 text-white text-sm" />
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2">
+              <label class="inline-flex items-center gap-2.5 cursor-pointer">
+                <input type="checkbox" name="isLiveEnabled" ${c.isLiveEnabled ? "checked" : ""} class="w-4 h-4 accent-limeunit-500" />
+                <span class="text-sm font-bold text-white">Transmisión en Vivo Habilitada</span>
+              </label>
+              <button type="submit" class="px-6 py-3 rounded-2xl bg-limeunit-500 hover:bg-limeunit-400 text-black font-extrabold text-sm shadow-lime-glow">
+                Guardar Cambios en Vivo
+              </button>
+            </div>
+          </form>
+        `;
+      }
+
+      if (adminActiveTab === "programas") {
+        return `
+          <div class="space-y-6">
+            <form onsubmit="adminAddProgram(event)" class="bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-4">
+              <h2 class="font-display font-extrabold text-lg text-white">Agregar Nuevo Programa</h2>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <input name="title" required placeholder="Nombre del programa" class="px-3.5 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-xs" />
+                <input name="host" required placeholder="Locutor / Conductor" class="px-3.5 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-xs" />
+                <select name="day" class="px-3.5 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-xs">
+                  ${["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"].map(d => `<option value="${d}">${d}</option>`).join("")}
+                </select>
+                <input name="startTime" type="time" value="10:00" required class="px-3.5 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-xs" />
+                <input name="endTime" type="time" value="12:00" required class="px-3.5 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-xs" />
+                <input name="category" placeholder="Categoría (Ej. Adoración)" required class="px-3.5 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-xs" />
+              </div>
+              <input name="description" required placeholder="Descripción breve del programa..." class="w-full px-3.5 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-xs" />
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-limeunit-500 text-black font-extrabold text-xs">+ Crear Programa</button>
+            </form>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${state.programs.map(p => `
+                <div class="bg-royal-800 border border-royal-600/60 rounded-2xl p-4 flex items-center justify-between gap-3">
+                  <div>
+                    <span class="text-[11px] font-bold text-limeunit-400">${p.day} • ${p.startTime} - ${p.endTime}</span>
+                    <h4 class="font-bold text-white text-sm">${p.title}</h4>
+                    <p class="text-xs text-slate-300">${p.host} • ${p.category}</p>
+                  </div>
+                  <button onclick="adminDeleteItem('programs', '${p.id}')" class="p-2 rounded-xl bg-red-600/20 hover:bg-red-600 text-white text-xs">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      if (adminActiveTab === "locutores") {
+        return `
+          <div class="space-y-6">
+            <form onsubmit="adminAddHost(event)" class="bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-4">
+              <h2 class="font-display font-extrabold text-lg text-white">Agregar Nuevo Locutor</h2>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input name="name" required placeholder="Nombre artístico" class="px-3.5 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-xs" />
+                <input name="role" required placeholder="Rol (Ej. Conductor Matutino)" class="px-3.5 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-xs" />
+                <input name="program" required placeholder="Programa que conduce" class="px-3.5 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-xs" />
+                <input name="schedule" required placeholder="Horario (Ej. Lun-Vie 09:00)" class="px-3.5 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-xs" />
+              </div>
+              <input name="bio" required placeholder="Biografía breve..." class="w-full px-3.5 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-xs" />
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-limeunit-500 text-black font-extrabold text-xs">+ Registrar Locutor</button>
+            </form>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              ${state.hosts.map(h => `
+                <div class="bg-royal-800 border border-royal-600/60 rounded-2xl p-4 flex items-center justify-between gap-3">
+                  <div>
+                    <h4 class="font-bold text-white text-sm">${h.name}</h4>
+                    <p class="text-xs text-limeunit-400">${h.program}</p>
+                    <p class="text-[11px] text-slate-300">${h.schedule}</p>
+                  </div>
+                  <button onclick="adminDeleteItem('hosts', '${h.id}')" class="p-2 rounded-xl bg-red-600/20 hover:bg-red-600 text-white">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      if (adminActiveTab === "noticias") {
+        return `
+          <div class="space-y-6">
+            <form onsubmit="adminAddNews(event)" class="bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-4">
+              <h2 class="font-display font-extrabold text-lg text-white">Publicar Noticia o Evento</h2>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input name="title" required placeholder="Titular de la publicación" class="px-3.5 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-xs" />
+                <select name="category" class="px-3.5 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-xs">
+                  <option value="Novedades">Novedades</option>
+                  <option value="Eventos">Eventos</option>
+                  <option value="Música">Música</option>
+                  <option value="Entrevistas">Entrevistas</option>
+                </select>
+              </div>
+              <textarea name="content" required rows="3" placeholder="Contenido completo de la noticia o evento..." class="w-full px-3.5 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-xs"></textarea>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-limeunit-500 text-black font-extrabold text-xs">Publicar Ahora</button>
+            </form>
+
+            <div class="space-y-3">
+              ${state.news.map(n => `
+                <div class="bg-royal-800 border border-royal-600/60 rounded-2xl p-4 flex items-center justify-between gap-3">
+                  <div>
+                    <span class="text-[11px] font-bold text-limeunit-400">${n.category} • ${n.date}</span>
+                    <h4 class="font-bold text-white text-sm">${n.title}</h4>
+                  </div>
+                  <button onclick="adminDeleteItem('news', '${n.id}')" class="p-2 rounded-xl bg-red-600/20 hover:bg-red-600 text-white">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      if (adminActiveTab === "mensajes") {
+        return `
+          <div class="bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-4">
+            <h2 class="font-display font-extrabold text-lg text-white">Buzón de Solicitudes y Moderación de Comentarios</h2>
+            <div class="space-y-3">
+              ${state.messages.map(m => `
+                <div class="p-4 rounded-2xl bg-royal-950 border border-royal-600/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div class="space-y-1">
+                    <div class="flex items-center gap-2">
+                      <span class="font-bold text-white text-sm">${m.name}</span>
+                      <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-limeunit-500 text-black">${m.type}</span>
+                      <span class="text-[11px] text-slate-400">${m.date}</span>
+                    </div>
+                    ${m.song ? `<p class="text-xs text-limeunit-400 font-semibold">🎵 ${m.song}</p>` : ""}
+                    <p class="text-xs text-slate-200">${m.text}</p>
+                    ${m.reply ? `<p class="text-xs text-limeunit-400">↳ Respuesta actual: ${m.reply}</p>` : ""}
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button onclick="adminReplyToMessage('${m.id}')" class="px-3 py-2 rounded-xl bg-royal-800 hover:bg-royal-700 text-white border border-royal-600 text-xs font-bold">
+                      Responder
+                    </button>
+                    <button onclick="toggleMessageApproval('${m.id}')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${m.approved ? 'bg-royal-800 text-limeunit-400 border border-limeunit-500/40' : 'bg-limeunit-500 text-black'}">
+                      ${m.approved ? "Publicado ✓" : "Aprobar en Muro"}
+                    </button>
+                    <button onclick="adminDeleteItem('messages', '${m.id}')" class="p-2 rounded-xl bg-red-600/20 hover:bg-red-600 text-white">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      if (adminActiveTab === "push") {
+        return `
+          <form onsubmit="adminSendPushAlert(event)" class="bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-4 max-w-2xl">
+            <h2 class="font-display font-extrabold text-lg text-white">Enviar Notificación Push a Oyentes</h2>
+            <p class="text-xs text-slate-300">Envía un aviso instantáneo sobre programas especiales, entrevistas o eventos en vivo.</p>
+            <div>
+              <label class="block text-xs font-bold text-slate-200 mb-1">Título del Aviso</label>
+              <input name="pushTitle" required placeholder="Ej. ¡Entrevista Exclusiva en Vivo Ahora!" class="w-full px-4 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-200 mb-1">Mensaje</label>
+              <textarea name="pushBody" required rows="3" placeholder="Sintoniza ahora RADIO UNIT..." class="w-full px-4 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm"></textarea>
+            </div>
+            <button type="submit" class="px-6 py-3 rounded-2xl bg-limeunit-500 hover:bg-limeunit-400 text-black font-extrabold text-sm shadow-lime-glow">
+              Difundir Notificación Ahora
+            </button>
+          </form>
+        `;
+      }
+
+      // Estadísticas y Audiencia
+      const s = state.stats;
+      return `
+        <div class="space-y-6">
+          <div class="p-3 rounded-2xl bg-royal-950 border border-limeunit-500/40 text-xs text-slate-300">
+            <strong class="text-limeunit-400">Nota de Telemetría:</strong> Los indicadores muestran métricas locales registradas + datos de demostración hasta conectar la API JSON de tu servidor Icecast/AzuraCast.
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-royal-800 border border-royal-600/60 rounded-2xl p-5">
+              <span class="text-xs text-slate-300">Oyentes Activos (Est.)</span>
+              <p class="font-display font-extrabold text-3xl text-limeunit-400 mt-1">${isPlaying ? 128 : 127}</p>
+            </div>
+            <div class="bg-royal-800 border border-royal-600/60 rounded-2xl p-5">
+              <span class="text-xs text-slate-300">Reproducciones Totales</span>
+              <p class="font-display font-extrabold text-3xl text-white mt-1">${s.totalPlays}</p>
+            </div>
+            <div class="bg-royal-800 border border-royal-600/60 rounded-2xl p-5">
+              <span class="text-xs text-slate-300">Comunidad Registrada</span>
+              <p class="font-display font-extrabold text-3xl text-white mt-1">${s.registeredUsers}</p>
+            </div>
+            <div class="bg-royal-800 border border-royal-600/60 rounded-2xl p-5">
+              <span class="text-xs text-slate-300">Mensajes y Pedidos</span>
+              <p class="font-display font-extrabold text-3xl text-limeunit-400 mt-1">${state.messages.length}</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Gráfico de Barras: Horarios de Mayor Audiencia -->
+            <div class="bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-4">
+              <h3 class="font-display font-extrabold text-lg text-white">Horarios de Mayor Audiencia</h3>
+              <div class="h-44 flex items-end justify-between gap-3 pt-4">
+                ${s.peakHours.map(h => `
+                  <div class="flex-1 flex flex-col items-center gap-2 h-full justify-end">
+                    <span class="text-[11px] font-bold text-limeunit-400">${h.value}%</span>
+                    <div class="w-full rounded-t-xl bg-limeunit-500 transition-all" style="height: ${h.value}%"></div>
+                    <span class="text-xs text-slate-300 font-semibold">${h.hour}</span>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+
+            <!-- Distribución Geográfica -->
+            <div class="bg-royal-800 border border-royal-600/60 rounded-3xl p-6 space-y-4">
+              <h3 class="font-display font-extrabold text-lg text-white">Regiones de los Oyentes</h3>
+              <div class="space-y-3">
+                ${s.regions.map(r => `
+                  <div class="space-y-1">
+                    <div class="flex justify-between text-xs font-bold">
+                      <span class="text-white">${r.name}</span>
+                      <span class="text-limeunit-400">${r.pct}%</span>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-royal-950 overflow-hidden">
+                      <div class="h-full bg-limeunit-500 rounded-full" style="width: ${r.pct}%"></div>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Acciones CRUD del Panel Admin
+    function saveAdminGeneralConfig(e) {
+      e.preventDefault();
+      const f = e.target;
+      state.config.stationName = f.stationName.value.trim();
+      state.config.slogan = f.slogan.value.trim();
+      state.config.streamUrlHigh = f.streamUrlHigh.value.trim();
+      state.config.streamUrlLow = f.streamUrlLow.value.trim();
+      state.config.currentTrackTitle = f.currentTrackTitle.value.trim();
+      state.config.currentTrackArtist = f.currentTrackArtist.value.trim();
+      state.config.customLogoUrl = f.customLogoUrl.value.trim();
+      state.config.whatsappNumber = f.whatsappNumber.value.trim();
+      state.config.googleSheetsWebhookUrl = (f.googleSheetsWebhookUrl?.value || "").trim();
+      state.config.socials.facebook = f.facebook.value.trim();
+      state.config.socials.instagram = f.instagram.value.trim();
+      state.config.socials.tiktok = f.tiktok.value.trim();
+      state.config.socials.youtube = f.youtube.value.trim();
+      state.config.isLiveEnabled = f.isLiveEnabled.checked;
+
+      saveAppState();
+      syncGlobalBranding();
+      renderCurrentView();
+      showToast("Configuración guardada y aplicada en toda la aplicación.", "success");
+    }
+
+    function adminReplyToMessage(msgId) {
+      const msg = state.messages.find(m => m.id === msgId);
+      if (!msg) return;
+      openModal(`
+        <form onsubmit="submitAdminReply(event, '${msgId}')" class="space-y-4">
+          <h3 class="font-display font-extrabold text-xl text-white">Responder a ${msg.name}</h3>
+          <p class="text-xs text-slate-300 bg-royal-950 p-3 rounded-xl border border-royal-600">"${msg.text}"</p>
+          <div>
+            <label class="block text-xs font-bold text-slate-200 mb-1">Respuesta de Cabina</label>
+            <textarea name="replyText" rows="3" required class="w-full px-4 py-2.5 rounded-xl bg-royal-950 border border-royal-600 text-white text-sm">${msg.reply || ""}</textarea>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-limeunit-500 text-black font-extrabold text-sm">
+            Guardar Respuesta en el Muro
+          </button>
+        </form>
+      `);
+    }
+
+    function submitAdminReply(e, msgId) {
+      e.preventDefault();
+      const replyText = e.target.replyText.value.trim();
+      const msg = state.messages.find(m => m.id === msgId);
+      if (msg) {
+        msg.reply = replyText;
+        msg.approved = true;
+        saveAppState();
+        closeModal();
+        renderCurrentView();
+        showToast("Respuesta publicada en el muro de oyentes.", "success");
+      }
+    }
+
+    function adminDeleteItem(collection, id) {
+      state[collection] = state[collection].filter(item => item.id !== id);
+      saveAppState();
+      renderCurrentView();
+      showToast("Elemento eliminado.", "info");
+    }
+
+    function adminSendPushAlert(e) {
+      e.preventDefault();
+      const title = e.target.pushTitle.value.trim();
+      const body = e.target.pushBody.value.trim();
+      showToast(`📢 ${title}: ${body}`, "success");
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(title, { body });
+      }
+      e.target.reset();
+    }
+
+    function exportBackupJSON() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+      const dl = document.createElement("a");
+      dl.setAttribute("href", dataStr);
+      dl.setAttribute("download", `radio-unit-backup-${new Date().toISOString().slice(0,10)}.json`);
+      document.body.appendChild(dl);
+      dl.click();
+      dl.remove();
+      showToast("Copia de seguridad JSON descargada.", "success");
+    }
+
+    // ============================================================================
+    // UTILIDADES: FAVORITOS, RECORDATORIOS, COMPARTIR, MODALES Y TOASTS
+    // ============================================================================
+    function toggleFavoriteProgram(progId) {
+      const idx = state.favorites.indexOf(progId);
+      if (idx === -1) {
+        state.favorites.push(progId);
+        showToast("Programa guardado en tus favoritos.", "success");
+      } else {
+        state.favorites.splice(idx, 1);
+        showToast("Programa eliminado de favoritos.", "info");
+      }
+      saveAppState();
+      renderCurrentView();
+    }
+
+    function setProgramReminder(title, day, time) {
+      requestPushNotifications();
+      showToast(`Recordatorio activado para "${title}" (${day} a las ${time}).`, "success");
+    }
+
+    function shareStation() {
+      shareText(`Escucha ${state.config.stationName} en vivo las 24 horas: ${window.location.href}`);
+    }
+
+    function shareCurrentTrack() {
+      shareText(`Estoy escuchando "${state.config.currentTrackTitle}" en ${state.config.stationName} En Vivo.`);
+    }
+
+    function shareText(text) {
+      if (navigator.share) {
+        navigator.share({ title: state.config.stationName, text, url: window.location.href }).catch(() => {});
+      } else {
+        const temp = document.createElement("textarea");
+        temp.value = text;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand("copy");
+        temp.remove();
+        showToast("Enlace copiado al portapapeles para compartir.", "success");
+      }
+    }
+
+    function openSetupModal() {
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="p-3 rounded-2xl bg-limeunit-500 text-black">
+              <i data-lucide="server" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h2 class="font-display font-extrabold text-xl text-white">Guía de Configuración y Despliegue</h2>
+              <p class="text-xs text-slate-300">Cómo conectar tu servidor de radio real y publicar RADIO UNIT</p>
+            </div>
+          </div>
+
+          <div class="space-y-3 text-xs sm:text-sm text-slate-200 leading-relaxed">
+            <div class="p-3.5 rounded-2xl bg-royal-950 border border-royal-600">
+              <strong class="text-limeunit-400 block mb-1">1. Conectar Streaming Real (Icecast / Shoutcast / AzuraCast)</strong>
+              Ingresa al botón verde <strong>Admin</strong> (<code>admin</code> / <code>radiounit2026</code>) → pestaña <strong>Señal & Marca</strong> y pega tu enlace HTTPS en formato MP3 o AAC (ejemplo: <code>https://tu-servidor.com/radio.mp3</code>).
+            </div>
+            <div class="p-3.5 rounded-2xl bg-royal-950 border border-royal-600">
+              <strong class="text-limeunit-400 block mb-1">2. Personalizar Logotipo, Redes y WhatsApp</strong>
+              Dentro del código fuente busca los comentarios <code>// === REEMPLAZAR AQUÍ: ... ===</code> o edítalos directamente desde el Panel Administrativo sin tocar código.
+            </div>
+            <div class="p-3.5 rounded-2xl bg-royal-950 border border-royal-600">
+              <strong class="text-limeunit-400 block mb-1">3. Publicación Móvil (Android / iOS / PWA)</strong>
+              Al alojar este archivo en cualquier servidor HTTPS, los oyentes pueden pulsar "Añadir a pantalla de inicio" en Chrome/Safari o empaquetarlo con <strong>Capacitor / TWA</strong> para Google Play Store y Apple App Store.
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function openLegalModal(type) {
+      const isPrivacy = type === "privacidad";
+      openModal(`
+        <div class="space-y-4">
+          <h2 class="font-display font-extrabold text-xl text-white">${isPrivacy ? "Política de Privacidad" : "Términos y Condiciones"}</h2>
+          <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+            ${isPrivacy
+              ? `${state.config.stationName} respeta y protege los datos personales de sus oyentes. Los nombres, solicitudes musicales y peticiones de oración enviados mediante nuestros formularios se utilizan exclusivamente para la interacción en cabina y moderación de contenidos.`
+              : `El uso de la plataforma digital ${state.config.stationName} es gratuito para todos los oyentes. El contenido musical y los programas transmitidos están protegidos por sus respectivos autores y ministerios.`}
+          </p>
+        </div>
+      `);
+    }
+
+    function openModal(htmlContent) {
+      const modal = document.getElementById("global-modal");
+      document.getElementById("global-modal-content").innerHTML = htmlContent;
+      modal.classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      document.getElementById("global-modal").classList.add("hidden");
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const borderClass = type === "error" ? "border-red-500" : "border-limeunit-500";
+      toast.className = `pointer-events-auto bg-royal-950/95 border-l-4 ${borderClass} text-white px-4 py-3 rounded-2xl shadow-2xl text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-all`;
+      toast.innerHTML = `
+        <span>${message}</span>
+        <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-white font-bold">✕</button>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        setTimeout(() => toast.remove(), 300);
+      }, 4200);
+    }
+
+    // ============================================================================
+    // INICIALIZACIÓN DE LA APLICACIÓN
+    // ============================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      syncGlobalBranding();
+      navigateTo("inicio");
+      renderVisualizerFrame();
+
+      if (getGoogleSheetsWebhookUrl()) {
+        syncRepliesFromGoogleSheets(true);
+      }
+
+      if (state.userPrefs.autoPlay) {
+        playStream();
+      }
+    });
+  </script>
+</body>
+</html>
